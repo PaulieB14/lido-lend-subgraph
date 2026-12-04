@@ -1,0 +1,506 @@
+[
+ {
+  "type": "constructor",
+  "inputs": [
+   {
+    "name": "_admin",
+    "type": "address",
+    "internalType": "address"
+   },
+   {
+    "name": "_minPauseDuration",
+    "type": "uint256",
+    "internalType": "uint256"
+   },
+   {
+    "name": "_maxPauseDuration",
+    "type": "uint256",
+    "internalType": "uint256"
+   },
+   {
+    "name": "_minHeartbeatInterval",
+    "type": "uint256",
+    "internalType": "uint256"
+   },
+   {
+    "name": "_maxHeartbeatInterval",
+    "type": "uint256",
+    "internalType": "uint256"
+   },
+   {
+    "name": "_initialPauseDuration",
+    "type": "uint256",
+    "internalType": "uint256"
+   },
+   {
+    "name": "_initialHeartbeatInterval",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "AdminZero",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "HeartbeatExpired",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "HeartbeatIntervalAboveMax",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "HeartbeatIntervalBelowMin",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "MinHeartbeatIntervalExceedsMax",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "MinHeartbeatIntervalZero",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "MinPauseDurationExceedsMax",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "MinPauseDurationZero",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "PausableZero",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "PauseDurationAboveMax",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "PauseDurationBelowMin",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "PauseFailed",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "ReentrantCall",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "SenderNotAdmin",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "SenderNotPauser",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "CircuitBreakerInitialized",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "admin",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "minPauseDuration",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
+   },
+   {
+    "name": "maxPauseDuration",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
+   },
+   {
+    "name": "minHeartbeatInterval",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
+   },
+   {
+    "name": "maxHeartbeatInterval",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "HeartbeatIntervalUpdated",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "previousHeartbeatInterval",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
+   },
+   {
+    "name": "newHeartbeatInterval",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "HeartbeatUpdated",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "pauser",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "newHeartbeatExpiry",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "PauseDurationUpdated",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "previousPauseDuration",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
+   },
+   {
+    "name": "newPauseDuration",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "PauseTriggered",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "pausable",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "pauser",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "pauseDuration",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "PauserSet",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "pausable",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "previousPauser",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "newPauser",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "ADMIN",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "MAX_HEARTBEAT_INTERVAL",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "MAX_PAUSE_DURATION",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "MIN_HEARTBEAT_INTERVAL",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "MIN_PAUSE_DURATION",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "getPausableCount",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "_pauser",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "getPausables",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "address[]",
+    "internalType": "address[]"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "getPauser",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "_pausable",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "heartbeat",
+  "type": "function",
+  "inputs": [],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "heartbeatExpiry",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "pauser",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "timestamp",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "heartbeatInterval",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "isPauserLive",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "_pauser",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "",
+    "type": "bool",
+    "internalType": "bool"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "pause",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "_pausable",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "pauseDuration",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "registerPauser",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "_pausable",
+    "type": "address",
+    "internalType": "address"
+   },
+   {
+    "name": "_newPauser",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "setHeartbeatInterval",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "_newHeartbeatInterval",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "setPauseDuration",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "_newPauseDuration",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ }
+]

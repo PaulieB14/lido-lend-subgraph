@@ -1,0 +1,144 @@
+{
+ "head": 26557006,
+ "market": {
+  "totalSupplyAssets": "1020239411334270126650",
+  "totalSupplyShares": "1020237554394625066617378995",
+  "totalBorrowAssets": "116900576985616916795",
+  "totalBorrowShares": "116899362485508055981104460",
+  "lastUpdate": "1796388107",
+  "fee": "100000000000000000"
+ },
+ "positions": {
+  "0x000000000000000000000000000000000000dead": {
+   "supplyShares": "1000000000",
+   "borrowShares": "0",
+   "collateral": "0",
+   "active": "0",
+   "activating": "0"
+  },
+  "0x09e4d69a0330098064288d5d6a23ebe8bfc1a097": {
+   "supplyShares": "0",
+   "borrowShares": "0",
+   "collateral": "20967848245518408353",
+   "active": "0",
+   "activating": "20967848245518408353"
+  },
+  "0x0c6151f0205a6edf143b42c4f7b4e97a8f099260": {
+   "supplyShares": "0",
+   "borrowShares": "0",
+   "collateral": "0",
+   "active": "0",
+   "activating": "0"
+  },
+  "0x0c883bacaf927076c702fd580505275be44fb63e": {
+   "supplyShares": "0",
+   "borrowShares": "0",
+   "collateral": "239413896725256973763",
+   "active": "12391793088062537390",
+   "activating": "227022103637194436373"
+  },
+  "0x165ff476f55aca8d468ee945285573dfb3b746cc": {
+   "supplyShares": "0",
+   "borrowShares": "0",
+   "collateral": "0",
+   "active": "0",
+   "activating": "0"
+  },
+  "0x3519ee4d387150f230baca90f5c50e9d296164c6": {
+   "supplyShares": "0",
+   "borrowShares": "0",
+   "collateral": "23998270660956408995",
+   "active": "0",
+   "activating": "23998270660956408995"
+  },
+  "0x3e40d73eb977dc6a537af587d48316fee66e9c8c": {
+   "supplyShares": "58301718937684486806",
+   "borrowShares": "0",
+   "collateral": "0",
+   "active": "0",
+   "activating": "0"
+  },
+  "0x3f107d1fbca49f425321cb27f6ef5cbb94a72c41": {
+   "supplyShares": "0",
+   "borrowShares": "0",
+   "collateral": "0",
+   "active": "0",
+   "activating": "0"
+  },
+  "0x569d327288d8354f16813afb01bba0e60c1301f9": {
+   "supplyShares": "0",
+   "borrowShares": "0",
+   "collateral": "70000000000000000000",
+   "active": "0",
+   "activating": "70000000000000000000"
+  },
+  "0x6466834820f88435e6781775b9efff3f4809ce2c": {
+   "supplyShares": "0",
+   "borrowShares": "0",
+   "collateral": "10000000000000000000",
+   "active": "0",
+   "activating": "10000000000000000000"
+  },
+  "0x83ddf9b39da1607db2c52fba53d1852e38d18157": {
+   "supplyShares": "0",
+   "borrowShares": "36899858641149960985543685",
+   "collateral": "40998856928748277471",
+   "active": "30605740145211955789",
+   "activating": "10393116783536321682"
+  },
+  "0x893aa69fbaa1ee81b536f0fbe3a3453e86290080": {
+   "supplyShares": "999998687477072603886035322",
+   "borrowShares": "0",
+   "collateral": "0",
+   "active": "0",
+   "activating": "0"
+  },
+  "0x8dc79a9a14939f564f69ac0ad6c842cc3ec6f3c7": {
+   "supplyShares": "0",
+   "borrowShares": "0",
+   "collateral": "10074541165818798229",
+   "active": "0",
+   "activating": "10074541165818798229"
+  },
+  "0xa02f498e5102552ee27a2f10caa5104adbab03f9": {
+   "supplyShares": "0",
+   "borrowShares": "79999503844358094995560775",
+   "collateral": "75673310407095175784",
+   "active": "75673310407095175784",
+   "activating": "0"
+  },
+  "0xa90f96b5fcd5bdc0aae788c0485786b0e546d950": {
+   "supplyShares": "0",
+   "borrowShares": "0",
+   "collateral": "14270604139096065922",
+   "active": "0",
+   "activating": "14270604139096065922"
+  },
+  "0xcf1b266d320ca9c0d4e13ef2c46465962f040e88": {
+   "supplyShares": "0",
+   "borrowShares": "0",
+   "collateral": "0",
+   "active": "0",
+   "activating": "0"
+  },
+  "0xd8765fa896be3d30a49b9a7d95453e34e2c7a056": {
+   "supplyShares": "20238808615833524046856867",
+   "borrowShares": "0",
+   "collateral": "0",
+   "active": "0",
+   "activating": "0"
+  },
+  "0xdd647ce113505b34c62412d2a804ce1bfbcfc737": {
+   "supplyShares": "0",
+   "borrowShares": "0",
+   "collateral": "0",
+   "active": "0",
+   "activating": "0"
+  }
+ },
+ "vault": {
+  "totalSupply": "20238808606213029585",
+  "totalAssets": "20238845931692541576"
+ },
+ "oraclePrice": "1250923204813450232831105014161762575"
+}

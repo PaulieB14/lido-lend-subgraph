@@ -1,0 +1,1904 @@
+[
+ {
+  "inputs": [
+   {
+    "internalType": "contract IMorpho",
+    "name": "lidoLend",
+    "type": "address"
+   }
+  ],
+  "stateMutability": "nonpayable",
+  "type": "constructor"
+ },
+ {
+  "inputs": [],
+  "name": "AccessControlBadConfirmation",
+  "type": "error"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "address",
+    "name": "account",
+    "type": "address"
+   },
+   {
+    "internalType": "bytes32",
+    "name": "neededRole",
+    "type": "bytes32"
+   }
+  ],
+  "name": "AccessControlUnauthorizedAccount",
+  "type": "error"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "activating",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint256",
+    "name": "lockDeadline",
+    "type": "uint256"
+   }
+  ],
+  "name": "ActivatingCollateralLocked",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "AddressBanned",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "BorrowShareRateExceeded",
+  "type": "error"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "assets",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint256",
+    "name": "minDepositAmount",
+    "type": "uint256"
+   }
+  ],
+  "name": "DepositTooSmall",
+  "type": "error"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "dust",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint256",
+    "name": "assets",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint256",
+    "name": "minActivationAmount",
+    "type": "uint256"
+   }
+  ],
+  "name": "DustNotResolved",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "EmptyHeap",
+  "type": "error"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "requested",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint256",
+    "name": "inactive",
+    "type": "uint256"
+   }
+  ],
+  "name": "InactiveCollateralNotCleared",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "IndexOutOfBounds",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "InsufficientActiveCollateral",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "InvalidActivationDelays",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "InvalidInitialization",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "InvalidMarketId",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "InvalidMaxGuardiansQuorumDelay",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "InvalidMinDepositAmount",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "MarketIsFrozen",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "MaxActivatingLockDurationExceeded",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "MaxActivationDelayExceeded",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "MaxDelayPerStrikeExceeded",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "MaxDelayPerSuspectExceeded",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "MaxGuardiansQuorumDelayExceeded",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "NotInitializing",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "PauseUntilMustBeInFuture",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "PausedExpected",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "PositionAccountingMismatch",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "ResumedExpected",
+  "type": "error"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint8",
+    "name": "bits",
+    "type": "uint8"
+   },
+   {
+    "internalType": "uint256",
+    "name": "value",
+    "type": "uint256"
+   }
+  ],
+  "name": "SafeCastOverflowedUintDowncast",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "SettlementBadDebt",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "SettlementConfigOutOfRange",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "SettlementExceedsAllowed",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "SettlementExceedsSettleableSupply",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "SettlementLtvOutOfRange",
+  "type": "error"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "cap",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint256",
+    "name": "attempted",
+    "type": "uint256"
+   }
+  ],
+  "name": "SupplyCapExceeded",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "Unauthorized",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "UnknownHookEvent",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "ZeroAddress",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "ZeroBorrowAssets",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "ZeroMaxDelayInflow",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "ZeroMinActivationAmount",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "ZeroMinActivationDelay",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "ZeroPauseDuration",
+  "type": "error"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "borrower",
+    "type": "address"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint256",
+    "name": "amount",
+    "type": "uint256"
+   },
+   {
+    "components": [
+     {
+      "internalType": "uint128",
+      "name": "dust",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint128",
+      "name": "activating",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint40",
+      "name": "activatingStart",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint32",
+      "name": "activatingDelay",
+      "type": "uint32"
+     }
+    ],
+    "indexed": false,
+    "internalType": "struct CollateralActivationLib.Position",
+    "name": "position",
+    "type": "tuple"
+   }
+  ],
+  "name": "CollateralActivated",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "borrower",
+    "type": "address"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint256",
+    "name": "amount",
+    "type": "uint256"
+   },
+   {
+    "components": [
+     {
+      "internalType": "uint128",
+      "name": "dust",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint128",
+      "name": "activating",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint40",
+      "name": "activatingStart",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint32",
+      "name": "activatingDelay",
+      "type": "uint32"
+     }
+    ],
+    "indexed": false,
+    "internalType": "struct CollateralActivationLib.Position",
+    "name": "position",
+    "type": "tuple"
+   }
+  ],
+  "name": "CollateralActivating",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "components": [
+     {
+      "internalType": "uint40",
+      "name": "minActivationDelay",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint40",
+      "name": "maxActivationDelay",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint128",
+      "name": "maxDelayInflow",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint128",
+      "name": "minDepositAmount",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint40",
+      "name": "activatingLockDuration",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint128",
+      "name": "minActivationAmount",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint40",
+      "name": "maxGuardiansQuorumDelay",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint40",
+      "name": "delayPerStrike",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint40",
+      "name": "delayPerSuspect",
+      "type": "uint40"
+     }
+    ],
+    "indexed": false,
+    "internalType": "struct CollateralActivationConfig",
+    "name": "config",
+    "type": "tuple"
+   }
+  ],
+  "name": "CollateralActivationConfigSet",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "borrower",
+    "type": "address"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint256",
+    "name": "amount",
+    "type": "uint256"
+   },
+   {
+    "components": [
+     {
+      "internalType": "uint128",
+      "name": "dust",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint128",
+      "name": "activating",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint40",
+      "name": "activatingStart",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint32",
+      "name": "activatingDelay",
+      "type": "uint32"
+     }
+    ],
+    "indexed": false,
+    "internalType": "struct CollateralActivationLib.Position",
+    "name": "position",
+    "type": "tuple"
+   }
+  ],
+  "name": "CollateralDrained",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "borrower",
+    "type": "address"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint256",
+    "name": "amount",
+    "type": "uint256"
+   },
+   {
+    "components": [
+     {
+      "internalType": "uint128",
+      "name": "dust",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint128",
+      "name": "activating",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint40",
+      "name": "activatingStart",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint32",
+      "name": "activatingDelay",
+      "type": "uint32"
+     }
+    ],
+    "indexed": false,
+    "internalType": "struct CollateralActivationLib.Position",
+    "name": "position",
+    "type": "tuple"
+   }
+  ],
+  "name": "CollateralDusted",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": false,
+    "internalType": "bool",
+    "name": "frozen",
+    "type": "bool"
+   },
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "account",
+    "type": "address"
+   }
+  ],
+  "name": "FrozenSet",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "guardianSignals",
+    "type": "address"
+   }
+  ],
+  "name": "GuardianSignalsSet",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": false,
+    "internalType": "uint64",
+    "name": "version",
+    "type": "uint64"
+   }
+  ],
+  "name": "Initialized",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "caller",
+    "type": "address"
+   },
+   {
+    "indexed": false,
+    "internalType": "bool",
+    "name": "enabled",
+    "type": "bool"
+   }
+  ],
+  "name": "InstantActivationSet",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": false,
+    "internalType": "uint256",
+    "name": "duration",
+    "type": "uint256"
+   }
+  ],
+  "name": "Paused",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [],
+  "name": "Resumed",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "bytes32",
+    "name": "role",
+    "type": "bytes32"
+   },
+   {
+    "indexed": true,
+    "internalType": "bytes32",
+    "name": "previousAdminRole",
+    "type": "bytes32"
+   },
+   {
+    "indexed": true,
+    "internalType": "bytes32",
+    "name": "newAdminRole",
+    "type": "bytes32"
+   }
+  ],
+  "name": "RoleAdminChanged",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "bytes32",
+    "name": "role",
+    "type": "bytes32"
+   },
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "account",
+    "type": "address"
+   },
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "sender",
+    "type": "address"
+   }
+  ],
+  "name": "RoleGranted",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "bytes32",
+    "name": "role",
+    "type": "bytes32"
+   },
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "account",
+    "type": "address"
+   },
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "sender",
+    "type": "address"
+   }
+  ],
+  "name": "RoleRevoked",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "components": [
+     {
+      "internalType": "uint16",
+      "name": "sliceFloorBps",
+      "type": "uint16"
+     },
+     {
+      "internalType": "uint96",
+      "name": "sliceFloorAssets",
+      "type": "uint96"
+     },
+     {
+      "internalType": "uint96",
+      "name": "fullCutBelowCollateral",
+      "type": "uint96"
+     },
+     {
+      "internalType": "uint16",
+      "name": "ltvStepBps",
+      "type": "uint16"
+     }
+    ],
+    "indexed": false,
+    "internalType": "struct SettlementConfig",
+    "name": "config",
+    "type": "tuple"
+   }
+  ],
+  "name": "SettlementConfigSet",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "borrower",
+    "type": "address"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint256",
+    "name": "ltv",
+    "type": "uint256"
+   }
+  ],
+  "name": "SettlementLtvSet",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": false,
+    "internalType": "uint256",
+    "name": "cap",
+    "type": "uint256"
+   },
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "account",
+    "type": "address"
+   }
+  ],
+  "name": "SupplyCapSet",
+  "type": "event"
+ },
+ {
+  "inputs": [],
+  "name": "DEFAULT_ADMIN_ROLE",
+  "outputs": [
+   {
+    "internalType": "bytes32",
+    "name": "",
+    "type": "bytes32"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "FREEZER_ROLE",
+  "outputs": [
+   {
+    "internalType": "bytes32",
+    "name": "",
+    "type": "bytes32"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "LIDO_LEND",
+  "outputs": [
+   {
+    "internalType": "contract IMorpho",
+    "name": "",
+    "type": "address"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "MANAGER_ROLE",
+  "outputs": [
+   {
+    "internalType": "bytes32",
+    "name": "",
+    "type": "bytes32"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "MAX_BORROW_SHARE_RATE",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "PAUSER_ROLE",
+  "outputs": [
+   {
+    "internalType": "bytes32",
+    "name": "",
+    "type": "bytes32"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "PAUSE_INFINITELY",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "RESUMER_ROLE",
+  "outputs": [
+   {
+    "internalType": "bytes32",
+    "name": "",
+    "type": "bytes32"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "UNFREEZER_ROLE",
+  "outputs": [
+   {
+    "internalType": "bytes32",
+    "name": "",
+    "type": "bytes32"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "collateralActivationConfig",
+  "outputs": [
+   {
+    "components": [
+     {
+      "internalType": "uint40",
+      "name": "minActivationDelay",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint40",
+      "name": "maxActivationDelay",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint128",
+      "name": "maxDelayInflow",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint128",
+      "name": "minDepositAmount",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint40",
+      "name": "activatingLockDuration",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint128",
+      "name": "minActivationAmount",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint40",
+      "name": "maxGuardiansQuorumDelay",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint40",
+      "name": "delayPerStrike",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint40",
+      "name": "delayPerSuspect",
+      "type": "uint40"
+     }
+    ],
+    "internalType": "struct CollateralActivationConfig",
+    "name": "",
+    "type": "tuple"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "inflowIncrement",
+    "type": "uint256"
+   }
+  ],
+  "name": "currentActivationDelay",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "currentInflow",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "freeze",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "getResumeSinceTimestamp",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "bytes32",
+    "name": "role",
+    "type": "bytes32"
+   }
+  ],
+  "name": "getRoleAdmin",
+  "outputs": [
+   {
+    "internalType": "bytes32",
+    "name": "",
+    "type": "bytes32"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "bytes32",
+    "name": "role",
+    "type": "bytes32"
+   },
+   {
+    "internalType": "uint256",
+    "name": "index",
+    "type": "uint256"
+   }
+  ],
+  "name": "getRoleMember",
+  "outputs": [
+   {
+    "internalType": "address",
+    "name": "",
+    "type": "address"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "bytes32",
+    "name": "role",
+    "type": "bytes32"
+   }
+  ],
+  "name": "getRoleMemberCount",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "bytes32",
+    "name": "role",
+    "type": "bytes32"
+   }
+  ],
+  "name": "getRoleMembers",
+  "outputs": [
+   {
+    "internalType": "address[]",
+    "name": "",
+    "type": "address[]"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "bytes32",
+    "name": "role",
+    "type": "bytes32"
+   },
+   {
+    "internalType": "address",
+    "name": "account",
+    "type": "address"
+   }
+  ],
+  "name": "grantRole",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "guardianSignals",
+  "outputs": [
+   {
+    "internalType": "address",
+    "name": "",
+    "type": "address"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "hasBadDebt",
+  "outputs": [
+   {
+    "internalType": "bool",
+    "name": "",
+    "type": "bool"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "address",
+    "name": "caller",
+    "type": "address"
+   }
+  ],
+  "name": "hasInstantActivation",
+  "outputs": [
+   {
+    "internalType": "bool",
+    "name": "",
+    "type": "bool"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "bytes32",
+    "name": "role",
+    "type": "bytes32"
+   },
+   {
+    "internalType": "address",
+    "name": "account",
+    "type": "address"
+   }
+  ],
+  "name": "hasRole",
+  "outputs": [
+   {
+    "internalType": "bool",
+    "name": "",
+    "type": "bool"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "Id",
+    "name": "marketId_",
+    "type": "bytes32"
+   },
+   {
+    "internalType": "address",
+    "name": "admin",
+    "type": "address"
+   },
+   {
+    "internalType": "uint256",
+    "name": "supplyCap_",
+    "type": "uint256"
+   },
+   {
+    "internalType": "contract IGuardianSignalsView",
+    "name": "guardianSignals",
+    "type": "address"
+   },
+   {
+    "components": [
+     {
+      "internalType": "uint40",
+      "name": "minActivationDelay",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint40",
+      "name": "maxActivationDelay",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint128",
+      "name": "maxDelayInflow",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint128",
+      "name": "minDepositAmount",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint40",
+      "name": "activatingLockDuration",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint128",
+      "name": "minActivationAmount",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint40",
+      "name": "maxGuardiansQuorumDelay",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint40",
+      "name": "delayPerStrike",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint40",
+      "name": "delayPerSuspect",
+      "type": "uint40"
+     }
+    ],
+    "internalType": "struct CollateralActivationConfig",
+    "name": "activationConfig",
+    "type": "tuple"
+   },
+   {
+    "components": [
+     {
+      "internalType": "uint16",
+      "name": "sliceFloorBps",
+      "type": "uint16"
+     },
+     {
+      "internalType": "uint96",
+      "name": "sliceFloorAssets",
+      "type": "uint96"
+     },
+     {
+      "internalType": "uint96",
+      "name": "fullCutBelowCollateral",
+      "type": "uint96"
+     },
+     {
+      "internalType": "uint16",
+      "name": "ltvStepBps",
+      "type": "uint16"
+     }
+    ],
+    "internalType": "struct SettlementConfig",
+    "name": "settlementConfig",
+    "type": "tuple"
+   }
+  ],
+  "name": "initialize",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "isFrozen",
+  "outputs": [
+   {
+    "internalType": "bool",
+    "name": "",
+    "type": "bool"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "isPaused",
+  "outputs": [
+   {
+    "internalType": "bool",
+    "name": "",
+    "type": "bool"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "marketId",
+  "outputs": [
+   {
+    "internalType": "Id",
+    "name": "",
+    "type": "bytes32"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "maxDeposit",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "address",
+    "name": "supplier",
+    "type": "address"
+   }
+  ],
+  "name": "maxWithdrawableAssets",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "budgetSupplyShares",
+    "type": "uint256"
+   }
+  ],
+  "name": "nextSettlementBorrower",
+  "outputs": [
+   {
+    "internalType": "address",
+    "name": "borrower",
+    "type": "address"
+   },
+   {
+    "components": [
+     {
+      "internalType": "uint256",
+      "name": "supplyShares",
+      "type": "uint256"
+     },
+     {
+      "internalType": "uint256",
+      "name": "borrowShares",
+      "type": "uint256"
+     },
+     {
+      "internalType": "uint256",
+      "name": "remainingBorrowShares",
+      "type": "uint256"
+     }
+    ],
+    "internalType": "struct SettlementSlice",
+    "name": "slice",
+    "type": "tuple"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "Id",
+    "name": "id",
+    "type": "bytes32"
+   },
+   {
+    "internalType": "enum ILidoLendMarketController.HookEvent",
+    "name": "hookEvent",
+    "type": "uint8"
+   },
+   {
+    "internalType": "bytes",
+    "name": "data",
+    "type": "bytes"
+   }
+  ],
+  "name": "on",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "duration",
+    "type": "uint256"
+   }
+  ],
+  "name": "pauseFor",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "address",
+    "name": "borrower",
+    "type": "address"
+   }
+  ],
+  "name": "positionOf",
+  "outputs": [
+   {
+    "components": [
+     {
+      "internalType": "uint256",
+      "name": "active",
+      "type": "uint256"
+     },
+     {
+      "internalType": "uint256",
+      "name": "activating",
+      "type": "uint256"
+     },
+     {
+      "internalType": "uint256",
+      "name": "dust",
+      "type": "uint256"
+     },
+     {
+      "internalType": "uint256",
+      "name": "unlockTime",
+      "type": "uint256"
+     },
+     {
+      "internalType": "uint256",
+      "name": "flagCount",
+      "type": "uint256"
+     },
+     {
+      "internalType": "bool",
+      "name": "banned",
+      "type": "bool"
+     },
+     {
+      "internalType": "uint256",
+      "name": "debtAssets",
+      "type": "uint256"
+     },
+     {
+      "internalType": "uint256",
+      "name": "settlementLtv",
+      "type": "uint256"
+     },
+     {
+      "internalType": "bool",
+      "name": "isNextToSettle",
+      "type": "bool"
+     },
+     {
+      "internalType": "uint256",
+      "name": "personalSliceAssets",
+      "type": "uint256"
+     },
+     {
+      "internalType": "uint256",
+      "name": "queueRootSliceAssets",
+      "type": "uint256"
+     }
+    ],
+    "internalType": "struct ILidoLendMarketController.BorrowerPosition",
+    "name": "dashboard",
+    "type": "tuple"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "bytes32",
+    "name": "role",
+    "type": "bytes32"
+   },
+   {
+    "internalType": "address",
+    "name": "callerConfirmation",
+    "type": "address"
+   }
+  ],
+  "name": "renounceRole",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "resume",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "bytes32",
+    "name": "role",
+    "type": "bytes32"
+   },
+   {
+    "internalType": "address",
+    "name": "account",
+    "type": "address"
+   }
+  ],
+  "name": "revokeRole",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "components": [
+     {
+      "internalType": "uint40",
+      "name": "minActivationDelay",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint40",
+      "name": "maxActivationDelay",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint128",
+      "name": "maxDelayInflow",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint128",
+      "name": "minDepositAmount",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint40",
+      "name": "activatingLockDuration",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint128",
+      "name": "minActivationAmount",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint40",
+      "name": "maxGuardiansQuorumDelay",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint40",
+      "name": "delayPerStrike",
+      "type": "uint40"
+     },
+     {
+      "internalType": "uint40",
+      "name": "delayPerSuspect",
+      "type": "uint40"
+     }
+    ],
+    "internalType": "struct CollateralActivationConfig",
+    "name": "cfg",
+    "type": "tuple"
+   }
+  ],
+  "name": "setCollateralActivationConfig",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "address",
+    "name": "caller",
+    "type": "address"
+   },
+   {
+    "internalType": "bool",
+    "name": "enabled",
+    "type": "bool"
+   }
+  ],
+  "name": "setInstantActivation",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "components": [
+     {
+      "internalType": "uint16",
+      "name": "sliceFloorBps",
+      "type": "uint16"
+     },
+     {
+      "internalType": "uint96",
+      "name": "sliceFloorAssets",
+      "type": "uint96"
+     },
+     {
+      "internalType": "uint96",
+      "name": "fullCutBelowCollateral",
+      "type": "uint96"
+     },
+     {
+      "internalType": "uint16",
+      "name": "ltvStepBps",
+      "type": "uint16"
+     }
+    ],
+    "internalType": "struct SettlementConfig",
+    "name": "config",
+    "type": "tuple"
+   }
+  ],
+  "name": "setSettlementConfig",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "ltv",
+    "type": "uint256"
+   }
+  ],
+  "name": "setSettlementLtv",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "cap",
+    "type": "uint256"
+   }
+  ],
+  "name": "setSupplyCap",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "offset",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint256",
+    "name": "maxCount",
+    "type": "uint256"
+   }
+  ],
+  "name": "settlementBorrowers",
+  "outputs": [
+   {
+    "internalType": "address[]",
+    "name": "borrowers",
+    "type": "address[]"
+   },
+   {
+    "internalType": "uint256[]",
+    "name": "keys",
+    "type": "uint256[]"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "settlementBorrowersCount",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "settlementConfig",
+  "outputs": [
+   {
+    "components": [
+     {
+      "internalType": "uint16",
+      "name": "sliceFloorBps",
+      "type": "uint16"
+     },
+     {
+      "internalType": "uint96",
+      "name": "sliceFloorAssets",
+      "type": "uint96"
+     },
+     {
+      "internalType": "uint96",
+      "name": "fullCutBelowCollateral",
+      "type": "uint96"
+     },
+     {
+      "internalType": "uint16",
+      "name": "ltvStepBps",
+      "type": "uint16"
+     }
+    ],
+    "internalType": "struct SettlementConfig",
+    "name": "",
+    "type": "tuple"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "address",
+    "name": "borrower",
+    "type": "address"
+   },
+   {
+    "internalType": "uint256",
+    "name": "budgetSupplyShares",
+    "type": "uint256"
+   }
+  ],
+  "name": "settlementFor",
+  "outputs": [
+   {
+    "components": [
+     {
+      "components": [
+       {
+        "internalType": "uint256",
+        "name": "supplyShares",
+        "type": "uint256"
+       },
+       {
+        "internalType": "uint256",
+        "name": "borrowShares",
+        "type": "uint256"
+       },
+       {
+        "internalType": "uint256",
+        "name": "remainingBorrowShares",
+        "type": "uint256"
+       }
+      ],
+      "internalType": "struct SettlementSlice",
+      "name": "personal",
+      "type": "tuple"
+     },
+     {
+      "components": [
+       {
+        "internalType": "uint256",
+        "name": "supplyShares",
+        "type": "uint256"
+       },
+       {
+        "internalType": "uint256",
+        "name": "borrowShares",
+        "type": "uint256"
+       },
+       {
+        "internalType": "uint256",
+        "name": "remainingBorrowShares",
+        "type": "uint256"
+       }
+      ],
+      "internalType": "struct SettlementSlice",
+      "name": "queueRoot",
+      "type": "tuple"
+     }
+    ],
+    "internalType": "struct SettlementQuote",
+    "name": "quote",
+    "type": "tuple"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "address",
+    "name": "borrower",
+    "type": "address"
+   }
+  ],
+  "name": "settlementLtv",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "ltv",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint256",
+    "name": "sliceAssets",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "supplyCap",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "bytes4",
+    "name": "interfaceId",
+    "type": "bytes4"
+   }
+  ],
+  "name": "supportsInterface",
+  "outputs": [
+   {
+    "internalType": "bool",
+    "name": "",
+    "type": "bool"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "unfreeze",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ }
+]

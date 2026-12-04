@@ -1,0 +1,1409 @@
+[
+ {
+  "type": "constructor",
+  "inputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "AccessControlBadConfirmation",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "AccessControlUnauthorizedAccount",
+  "type": "error",
+  "inputs": [
+   {
+    "name": "account",
+    "type": "address",
+    "internalType": "address"
+   },
+   {
+    "name": "neededRole",
+    "type": "bytes32",
+    "internalType": "bytes32"
+   }
+  ]
+ },
+ {
+  "name": "AccountIsDelegate",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "AlreadyGuardian",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "BadQuorum",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "BlockInTheFuture",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "DelegateIsGuardian",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "HeartbeatTimestampRegressed",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "InvalidBlockHash",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "InvalidInitialization",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "MaxGuardiansReached",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "NotGuardian",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "NotInitializing",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "SafeCastOverflowedUintDowncast",
+  "type": "error",
+  "inputs": [
+   {
+    "name": "bits",
+    "type": "uint8",
+    "internalType": "uint8"
+   },
+   {
+    "name": "value",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ]
+ },
+ {
+  "name": "SuspectWindowTooHigh",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "TimestampInTheFuture",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "Unauthorized",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "WouldBreakQuorum",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "ZeroAddress",
+  "type": "error",
+  "inputs": []
+ },
+ {
+  "name": "Banned",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "marketId",
+    "type": "bytes32",
+    "indexed": true,
+    "internalType": "Id"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "DelegateSet",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "guardian",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "oldDelegate",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "newDelegate",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "FlagPruned",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "marketId",
+    "type": "bytes32",
+    "indexed": true,
+    "internalType": "Id"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "guardian",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "strikes",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "Flagged",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "marketId",
+    "type": "bytes32",
+    "indexed": true,
+    "internalType": "Id"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "guardian",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "actor",
+    "type": "address",
+    "indexed": false,
+    "internalType": "address"
+   },
+   {
+    "name": "strikes",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "GuardianAdded",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "guardian",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "GuardianRemoved",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "guardian",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "Heartbeat",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "guardian",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "blockNumber",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
+   },
+   {
+    "name": "timestamp",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
+   },
+   {
+    "name": "data",
+    "type": "bytes",
+    "indexed": false,
+    "internalType": "bytes"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "Initialized",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "version",
+    "type": "uint64",
+    "indexed": false,
+    "internalType": "uint64"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "QuorumFrontierAdvanced",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "caller",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "timestamp",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "QuorumSet",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "quorum",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "RoleAdminChanged",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "role",
+    "type": "bytes32",
+    "indexed": true,
+    "internalType": "bytes32"
+   },
+   {
+    "name": "previousAdminRole",
+    "type": "bytes32",
+    "indexed": true,
+    "internalType": "bytes32"
+   },
+   {
+    "name": "newAdminRole",
+    "type": "bytes32",
+    "indexed": true,
+    "internalType": "bytes32"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "RoleGranted",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "role",
+    "type": "bytes32",
+    "indexed": true,
+    "internalType": "bytes32"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "sender",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "RoleRevoked",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "role",
+    "type": "bytes32",
+    "indexed": true,
+    "internalType": "bytes32"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "sender",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "SuspectCleared",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "marketId",
+    "type": "bytes32",
+    "indexed": true,
+    "internalType": "Id"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "guardian",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "actor",
+    "type": "address",
+    "indexed": false,
+    "internalType": "address"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "SuspectPruned",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "marketId",
+    "type": "bytes32",
+    "indexed": true,
+    "internalType": "Id"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "guardian",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "SuspectWindowSet",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "suspectWindow",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "Suspected",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "marketId",
+    "type": "bytes32",
+    "indexed": true,
+    "internalType": "Id"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "guardian",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "actor",
+    "type": "address",
+    "indexed": false,
+    "internalType": "address"
+   },
+   {
+    "name": "timestamp",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "Unbanned",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "marketId",
+    "type": "bytes32",
+    "indexed": true,
+    "internalType": "Id"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "by",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "Unflagged",
+  "type": "event",
+  "inputs": [
+   {
+    "name": "marketId",
+    "type": "bytes32",
+    "indexed": true,
+    "internalType": "Id"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "guardian",
+    "type": "address",
+    "indexed": true,
+    "internalType": "address"
+   },
+   {
+    "name": "actor",
+    "type": "address",
+    "indexed": false,
+    "internalType": "address"
+   },
+   {
+    "name": "strikes",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "name": "ACCESS_LIMITER_ROLE",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "bytes32",
+    "internalType": "bytes32"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "ACCESS_RESTORER_ROLE",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "bytes32",
+    "internalType": "bytes32"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "DEFAULT_ADMIN_ROLE",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "bytes32",
+    "internalType": "bytes32"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "MANAGER_ROLE",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "bytes32",
+    "internalType": "bytes32"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "MAX_GUARDIANS_COUNT",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "MAX_SUSPECT_WINDOW",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "addGuardian",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "guardian",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "ban",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "marketId",
+    "type": "bytes32",
+    "internalType": "Id"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "flag",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "marketId",
+    "type": "bytes32",
+    "internalType": "Id"
+   },
+   {
+    "name": "onBehalf",
+    "type": "address",
+    "internalType": "address"
+   },
+   {
+    "name": "accounts",
+    "type": "address[]",
+    "internalType": "address[]"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "getDelegate",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "guardian",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "getFlaggedBy",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "marketId",
+    "type": "bytes32",
+    "internalType": "Id"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "",
+    "type": "address[]",
+    "internalType": "address[]"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "getGuardianCount",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "getGuardians",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "guardians",
+    "type": "address[]",
+    "internalType": "address[]"
+   },
+   {
+    "name": "delegates",
+    "type": "address[]",
+    "internalType": "address[]"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "getHeartbeat",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "guardian",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "timestamp",
+    "type": "uint40",
+    "internalType": "uint40"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "getHeartbeats",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "guardians",
+    "type": "address[]",
+    "internalType": "address[]"
+   },
+   {
+    "name": "timestamps",
+    "type": "uint40[]",
+    "internalType": "uint40[]"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "getOpinion",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "marketId",
+    "type": "bytes32",
+    "internalType": "Id"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "opinion",
+    "type": "tuple",
+    "components": [
+     {
+      "name": "banned",
+      "type": "bool",
+      "internalType": "bool"
+     },
+     {
+      "name": "strikeCount",
+      "type": "uint256",
+      "internalType": "uint256"
+     },
+     {
+      "name": "suspectCount",
+      "type": "uint256",
+      "internalType": "uint256"
+     },
+     {
+      "name": "suspectExpiryTimestamp",
+      "type": "uint256",
+      "internalType": "uint256"
+     },
+     {
+      "name": "quorumFrontierTimestamp",
+      "type": "uint256",
+      "internalType": "uint256"
+     }
+    ],
+    "internalType": "struct GuardiansOpinion"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "getQuorum",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "getQuorumFrontier",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint40",
+    "internalType": "uint40"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "getRoleAdmin",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "role",
+    "type": "bytes32",
+    "internalType": "bytes32"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "",
+    "type": "bytes32",
+    "internalType": "bytes32"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "getRoleMember",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "role",
+    "type": "bytes32",
+    "internalType": "bytes32"
+   },
+   {
+    "name": "index",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "getRoleMemberCount",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "role",
+    "type": "bytes32",
+    "internalType": "bytes32"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "getRoleMembers",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "role",
+    "type": "bytes32",
+    "internalType": "bytes32"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "",
+    "type": "address[]",
+    "internalType": "address[]"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "getSuspectWindow",
+  "type": "function",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "getSuspectedBy",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "marketId",
+    "type": "bytes32",
+    "internalType": "Id"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "guardians",
+    "type": "address[]",
+    "internalType": "address[]"
+   },
+   {
+    "name": "reportedAt",
+    "type": "uint40[]",
+    "internalType": "uint40[]"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "grantRole",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "role",
+    "type": "bytes32",
+    "internalType": "bytes32"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "hasRole",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "role",
+    "type": "bytes32",
+    "internalType": "bytes32"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "",
+    "type": "bool",
+    "internalType": "bool"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "heartbeat",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "onBehalf",
+    "type": "address",
+    "internalType": "address"
+   },
+   {
+    "name": "lastScannedBlock",
+    "type": "tuple",
+    "components": [
+     {
+      "name": "hash",
+      "type": "bytes32",
+      "internalType": "bytes32"
+     },
+     {
+      "name": "number",
+      "type": "uint40",
+      "internalType": "uint40"
+     },
+     {
+      "name": "timestamp",
+      "type": "uint40",
+      "internalType": "uint40"
+     }
+    ],
+    "internalType": "struct BlockInfoWithHash"
+   },
+   {
+    "name": "data",
+    "type": "bytes",
+    "internalType": "bytes"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "initialize",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "admin",
+    "type": "address",
+    "internalType": "address"
+   },
+   {
+    "name": "guardians",
+    "type": "address[]",
+    "internalType": "address[]"
+   },
+   {
+    "name": "quorum",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "isBanned",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "marketId",
+    "type": "bytes32",
+    "internalType": "Id"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "",
+    "type": "bool",
+    "internalType": "bool"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "isGuardian",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "account",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "",
+    "type": "bool",
+    "internalType": "bool"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "prune",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "marketId",
+    "type": "bytes32",
+    "internalType": "Id"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "removeGuardian",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "guardian",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "renounceRole",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "role",
+    "type": "bytes32",
+    "internalType": "bytes32"
+   },
+   {
+    "name": "callerConfirmation",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "replaceGuardian",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "oldGuardian",
+    "type": "address",
+    "internalType": "address"
+   },
+   {
+    "name": "newGuardian",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "revokeRole",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "role",
+    "type": "bytes32",
+    "internalType": "bytes32"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "setDelegate",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "newDelegate",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "setQuorum",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "newQuorum",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "setSuspectWindow",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "suspectWindow",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "supportsInterface",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "interfaceId",
+    "type": "bytes4",
+    "internalType": "bytes4"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "",
+    "type": "bool",
+    "internalType": "bool"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "name": "suspect",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "marketId",
+    "type": "bytes32",
+    "internalType": "Id"
+   },
+   {
+    "name": "onBehalf",
+    "type": "address",
+    "internalType": "address"
+   },
+   {
+    "name": "accounts",
+    "type": "address[]",
+    "internalType": "address[]"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "syncQuorumFrontier",
+  "type": "function",
+  "inputs": [],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "unban",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "marketId",
+    "type": "bytes32",
+    "internalType": "Id"
+   },
+   {
+    "name": "account",
+    "type": "address",
+    "internalType": "address"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "unflag",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "marketId",
+    "type": "bytes32",
+    "internalType": "Id"
+   },
+   {
+    "name": "onBehalf",
+    "type": "address",
+    "internalType": "address"
+   },
+   {
+    "name": "accounts",
+    "type": "address[]",
+    "internalType": "address[]"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "name": "unsuspect",
+  "type": "function",
+  "inputs": [
+   {
+    "name": "marketId",
+    "type": "bytes32",
+    "internalType": "Id"
+   },
+   {
+    "name": "onBehalf",
+    "type": "address",
+    "internalType": "address"
+   },
+   {
+    "name": "accounts",
+    "type": "address[]",
+    "internalType": "address[]"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ }
+]

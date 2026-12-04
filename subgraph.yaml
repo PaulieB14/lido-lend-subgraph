@@ -1,0 +1,276 @@
+specVersion: 1.3.0
+description: Lido Lend (Morpho Blue fork) on Ethereum - markets, positions, settlements, controller and guardian signals
+repository: https://github.com/PaulieB14/lido-lend-subgraph
+indexerHints:
+  prune: auto
+schema:
+  file: ./schema.graphql
+dataSources:
+  - kind: ethereum
+    name: LidoLend
+    network: mainnet
+    source:
+      address: "0x026a770badc7126c7252Ef8d407E5b9C56147491"
+      abi: LidoLend
+      startBlock: 26291294
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Protocol
+        - Market
+        - Position
+        - Account
+        - Token
+      abis:
+        - name: LidoLend
+          file: ./abis/LidoLend.json
+        - name: Oracle
+          file: ./abis/Oracle.json
+        - name: ERC20
+          file: ./abis/ERC20.json
+      eventHandlers:
+        - event: CreateMarket(indexed bytes32,(address,address,address,address,uint256))
+          handler: handleCreateMarket
+        - event: SetMarketController(indexed bytes32,indexed address)
+          handler: handleSetMarketController
+        - event: EnableSettlement(indexed bytes32)
+          handler: handleEnableSettlement
+        - event: Supply(indexed bytes32,indexed address,indexed address,uint256,uint256)
+          handler: handleSupply
+        - event: Withdraw(indexed bytes32,address,indexed address,indexed address,uint256,uint256)
+          handler: handleWithdraw
+        - event: Borrow(indexed bytes32,address,indexed address,indexed address,uint256,uint256)
+          handler: handleBorrow
+        - event: Repay(indexed bytes32,indexed address,indexed address,uint256,uint256)
+          handler: handleRepay
+        - event: SupplyCollateral(indexed bytes32,indexed address,indexed address,uint256)
+          handler: handleSupplyCollateral
+        - event: WithdrawCollateral(indexed bytes32,address,indexed address,indexed address,uint256)
+          handler: handleWithdrawCollateral
+        - event: Liquidate(indexed bytes32,indexed address,indexed address,uint256,uint256,uint256,uint256,uint256)
+          handler: handleLiquidate
+        - event: Settle(indexed bytes32,address,indexed address,indexed address,address,uint256,uint256,uint256,uint256)
+          handler: handleSettle
+        - event: AccrueInterest(indexed bytes32,uint256,uint256,uint256)
+          handler: handleAccrueInterest
+        - event: FlashLoan(indexed address,indexed address,uint256)
+          handler: handleFlashLoan
+        - event: SetAuthorization(indexed address,indexed address,indexed address,bool)
+          handler: handleSetAuthorization
+        - event: SetFee(indexed bytes32,uint256)
+          handler: handleSetFee
+        - event: SetFeeRecipient(indexed address)
+          handler: handleSetFeeRecipient
+        - event: SetOwner(indexed address)
+          handler: handleSetOwner
+        - event: EnableIrm(indexed address)
+          handler: handleEnableIrm
+        - event: EnableLltv(uint256)
+          handler: handleEnableLltv
+      file: ./src/core.ts
+  - kind: ethereum
+    name: IrmRouter
+    network: mainnet
+    source:
+      address: "0x81B7cC9523B30429110282d90db2fa90ff443d91"
+      abi: IrmRouter
+      startBlock: 26291294
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Market
+        - AdminEvent
+      abis:
+        - name: IrmRouter
+          file: ./abis/IrmRouter.json
+      eventHandlers:
+        - event: MarketIrmSet(indexed bytes32,indexed address)
+          handler: handleMarketIrmSet
+      file: ./src/irm.ts
+  - kind: ethereum
+    name: AdaptiveCurveIrm
+    network: mainnet
+    source:
+      address: "0xf6f1565F4fD3d29E6bDAb86764A50BCde381422f"
+      abi: AdaptiveCurveIrm
+      startBlock: 26291294
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Market
+        - RateUpdate
+      abis:
+        - name: AdaptiveCurveIrm
+          file: ./abis/AdaptiveCurveIrm.json
+      eventHandlers:
+        - event: BorrowRateUpdate(indexed bytes32,uint256,uint256)
+          handler: handleBorrowRateUpdate
+        - event: IrmConfigApplied(indexed bytes32,indexed address)
+          handler: handleIrmConfigApplied
+      file: ./src/irm.ts
+  - kind: ethereum
+    name: LidoLendMarketController
+    network: mainnet
+    source:
+      address: "0xCF1B266d320CA9c0d4e13eF2C46465962F040e88"
+      abi: LidoLendMarketController
+      startBlock: 26406479
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Controller
+        - Position
+        - CollateralActivationEvent
+      abis:
+        - name: LidoLendMarketController
+          file: ./abis/LidoLendMarketController.json
+      eventHandlers:
+        - event: CollateralActivating(indexed address,uint256,(uint128,uint128,uint40,uint32))
+          handler: handleControllerCollateralActivating
+        - event: CollateralActivated(indexed address,uint256,(uint128,uint128,uint40,uint32))
+          handler: handleControllerCollateralActivated
+        - event: CollateralDrained(indexed address,uint256,(uint128,uint128,uint40,uint32))
+          handler: handleControllerCollateralDrained
+        - event: CollateralDusted(indexed address,uint256,(uint128,uint128,uint40,uint32))
+          handler: handleControllerCollateralDusted
+        - event: CollateralActivationConfigSet((uint40,uint40,uint128,uint128,uint40,uint128,uint40,uint40,uint40))
+          handler: handleControllerCollateralActivationConfigSet
+        - event: SettlementConfigSet((uint16,uint96,uint96,uint16))
+          handler: handleControllerSettlementConfigSet
+        - event: SettlementLtvSet(indexed address,uint256)
+          handler: handleControllerSettlementLtvSet
+        - event: SupplyCapSet(uint256,indexed address)
+          handler: handleControllerSupplyCapSet
+        - event: FrozenSet(bool,indexed address)
+          handler: handleControllerFrozenSet
+        - event: Paused(uint256)
+          handler: handleControllerPaused
+        - event: Resumed()
+          handler: handleControllerResumed
+        - event: InstantActivationSet(indexed address,bool)
+          handler: handleControllerInstantActivationSet
+        - event: GuardianSignalsSet(indexed address)
+          handler: handleControllerGuardianSignalsSet
+        - event: RoleGranted(indexed bytes32,indexed address,indexed address)
+          handler: handleControllerRoleGranted
+        - event: RoleRevoked(indexed bytes32,indexed address,indexed address)
+          handler: handleControllerRoleRevoked
+      file: ./src/controller.ts
+  - kind: ethereum
+    name: GuardianSignals
+    network: mainnet
+    source:
+      address: "0xc8a8CBBF4c55980F85332fD8470DF0fC52d690aC"
+      abi: GuardianSignals
+      startBlock: 26406479
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - GuardianSignals
+        - Guardian
+        - GuardianSignal
+      abis:
+        - name: GuardianSignals
+          file: ./abis/GuardianSignals.json
+      eventHandlers:
+        - event: Heartbeat(indexed address,uint256,uint256,bytes)
+          handler: handleGuardianHeartbeat
+        - event: QuorumFrontierAdvanced(indexed address,uint256)
+          handler: handleGuardianQuorumFrontierAdvanced
+        - event: GuardianAdded(indexed address)
+          handler: handleGuardianGuardianAdded
+        - event: GuardianRemoved(indexed address)
+          handler: handleGuardianGuardianRemoved
+        - event: DelegateSet(indexed address,indexed address,indexed address)
+          handler: handleGuardianDelegateSet
+        - event: QuorumSet(uint256)
+          handler: handleGuardianQuorumSet
+        - event: SuspectWindowSet(uint256)
+          handler: handleGuardianSuspectWindowSet
+        - event: Suspected(indexed bytes32,indexed address,indexed address,address,uint256)
+          handler: handleGuardianSuspected
+        - event: SuspectCleared(indexed bytes32,indexed address,indexed address,address)
+          handler: handleGuardianSuspectCleared
+        - event: SuspectPruned(indexed bytes32,indexed address,indexed address)
+          handler: handleGuardianSuspectPruned
+        - event: Flagged(indexed bytes32,indexed address,indexed address,address,uint256)
+          handler: handleGuardianFlagged
+        - event: Unflagged(indexed bytes32,indexed address,indexed address,address,uint256)
+          handler: handleGuardianUnflagged
+        - event: FlagPruned(indexed bytes32,indexed address,indexed address,uint256)
+          handler: handleGuardianFlagPruned
+        - event: Banned(indexed bytes32,indexed address)
+          handler: handleGuardianBanned
+        - event: Unbanned(indexed bytes32,indexed address,indexed address)
+          handler: handleGuardianUnbanned
+        - event: RoleGranted(indexed bytes32,indexed address,indexed address)
+          handler: handleGuardianRoleGranted
+        - event: RoleRevoked(indexed bytes32,indexed address,indexed address)
+          handler: handleGuardianRoleRevoked
+      file: ./src/guardian.ts
+  - kind: ethereum
+    name: LidoLendERC4626
+    network: mainnet
+    source:
+      address: "0xd8765FA896be3D30A49B9a7d95453E34E2c7A056"
+      abi: LidoLendERC4626
+      startBlock: 26406479
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Vault
+        - VaultHolder
+      abis:
+        - name: LidoLendERC4626
+          file: ./abis/LidoLendERC4626.json
+        - name: ERC20
+          file: ./abis/ERC20.json
+      eventHandlers:
+        - event: Deposit(indexed address,indexed address,uint256,uint256)
+          handler: handleVaultDeposit
+        - event: Withdraw(indexed address,indexed address,indexed address,uint256,uint256)
+          handler: handleVaultWithdraw
+        - event: Transfer(indexed address,indexed address,uint256)
+          handler: handleVaultTransfer
+        - event: Settled(indexed address,indexed address,indexed address,uint256,uint256,uint256)
+          handler: handleVaultSettled
+        - event: FallbackExit(indexed address,indexed address,indexed address,uint256,uint256,uint256,uint256,uint256)
+          handler: handleVaultFallbackExit
+      file: ./src/vault.ts
+  - kind: ethereum
+    name: CircuitBreaker
+    network: mainnet
+    source:
+      address: "0xd0A81A130a303237d338A0b5835edcB011Ab3afd"
+      abi: CircuitBreaker
+      startBlock: 26527199
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Pauser
+        - PauseTrigger
+      abis:
+        - name: CircuitBreaker
+          file: ./abis/CircuitBreaker.json
+      eventHandlers:
+        - event: PauserSet(indexed address,indexed address,indexed address)
+          handler: handlePauserSet
+        - event: HeartbeatUpdated(indexed address,uint256)
+          handler: handleHeartbeatUpdated
+        - event: PauseTriggered(indexed address,indexed address,uint256)
+          handler: handlePauseTriggered
+      file: ./src/circuitBreaker.ts

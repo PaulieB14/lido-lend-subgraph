@@ -1,0 +1,20 @@
+{
+  "name": "lido-lend-subgraph",
+  "version": "1.0.0",
+  "license": "MIT",
+  "description": "The Graph subgraph for Lido Lend (Morpho Blue fork) on Ethereum mainnet",
+  "scripts": {
+    "codegen": "graph codegen",
+    "build": "graph build",
+    "test": "graph test",
+    "deploy": "graph deploy lido-lend"
+  },
+  "dependencies": {
+    "@graphprotocol/graph-cli": "0.98.1",
+    "@graphprotocol/graph-ts": "0.38.2"
+  },
+  "devDependencies": {
+    "matchstick-as": "0.6.0",
+    "source-map-support": "^0.5.21"
+  }
+}

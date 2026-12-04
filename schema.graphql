@@ -1,0 +1,864 @@
+# =====================================================================================
+#  Lido Lend subgraph (Ethereum mainnet)
+#  Lido Lend is a Morpho Blue fork with per-market controllers (collateral activation,
+#  supply caps, pause/freeze), guardian signals and a `settle` lender-exit primitive.
+#
+#  Conventions
+#  - Raw on-chain integers are BigInt (token base units, shares, WAD-scaled rates).
+#  - Fields ending in `BD` / with a decimal meaning are BigDecimal normalised by token
+#    decimals (amounts) or 1e18 (rates/ratios). APR/APY are fractions (0.04 = 4%).
+#  - Every on-chain event entity is immutable, id = txHash ++ logIndex (Bytes).
+#  - Mutable state entities are updated in place; history lives in event entities,
+#    daily snapshots and the MarketStats / VaultStats timeseries aggregations.
+# =====================================================================================
+
+# ------------------------------------------------------------------------- enums ----
+
+enum AdminEventType {
+  SET_OWNER
+  SET_FEE_RECIPIENT
+  SET_FEE
+  ENABLE_IRM
+  ENABLE_LLTV
+  SET_MARKET_CONTROLLER
+  ENABLE_SETTLEMENT
+  MARKET_IRM_SET
+  IRM_CONFIG_APPLIED
+}
+
+enum CollateralActivationEventType {
+  "Collateral entered the activation timer (not yet borrowable)"
+  ACTIVATING
+  "Collateral finished activation and became borrowable"
+  ACTIVATED
+  "Collateral was removed from the activating / dust buckets (withdrawal, settlement, liquidation)"
+  DRAINED
+  "Collateral below the activation threshold, stored as untimed dust"
+  DUSTED
+}
+
+enum GuardianSignalType {
+  SUSPECTED
+  SUSPECT_CLEARED
+  SUSPECT_PRUNED
+  FLAGGED
+  UNFLAGGED
+  FLAG_PRUNED
+  BANNED
+  UNBANNED
+}
+
+enum ControllerEventType {
+  FROZEN_SET
+  PAUSED
+  RESUMED
+  SUPPLY_CAP_SET
+  SETTLEMENT_CONFIG_SET
+  ACTIVATION_CONFIG_SET
+  SETTLEMENT_LTV_SET
+  INSTANT_ACTIVATION_SET
+  GUARDIAN_SIGNALS_SET
+}
+
+# ----------------------------------------------------------------- core state ------
+
+"Singleton for the LidoLend core proxy"
+type Protocol @entity(immutable: false) {
+  "Core proxy address"
+  id: Bytes!
+  owner: Bytes
+  feeRecipient: Bytes
+  "IRMs whitelisted with enableIrm"
+  enabledIrms: [Bytes!]!
+  "LLTVs whitelisted with enableLltv (WAD)"
+  enabledLltvs: [BigInt!]!
+  marketCount: Int!
+  settlementCount: Int!
+  liquidationCount: Int!
+  flashLoanCount: Int!
+  markets: [Market!]! @derivedFrom(field: "protocol")
+}
+
+type Token @entity(immutable: true) {
+  id: Bytes!
+  symbol: String!
+  name: String!
+  decimals: Int!
+}
+
+"An isolated lending market (Morpho Blue market id)"
+type Market @entity(immutable: false) {
+  "Morpho market id = keccak256(marketParams)"
+  id: Bytes!
+  protocol: Protocol!
+  loanToken: Token!
+  collateralToken: Token!
+  oracle: Bytes!
+  "IRM in the market params (the IrmRouter)"
+  irm: Bytes!
+  "IrmRouter routing for this market (concrete model + config), id = market id"
+  irmInfo: MarketIrm
+  loanDecimals: Int!
+  collateralDecimals: Int!
+  "Liquidation LTV (WAD) and as a fraction"
+  lltv: BigInt!
+  lltvBD: BigDecimal!
+  "Protocol fee on interest (WAD) and as a fraction"
+  fee: BigInt!
+  feeBD: BigDecimal!
+  controller: Controller
+  settlementEnabled: Boolean!
+
+  "Totals as of the last core event (Morpho totals only move on interactions/accrual)"
+  totalSupplyAssets: BigInt!
+  totalSupplyShares: BigInt!
+  totalBorrowAssets: BigInt!
+  totalBorrowShares: BigInt!
+  "Collateral tracked from collateral events (raw collateral-token units)"
+  totalCollateral: BigInt!
+  totalSupply: BigDecimal!
+  totalBorrow: BigDecimal!
+  totalCollateralBD: BigDecimal!
+  "totalSupply - totalBorrow"
+  availableLiquidity: BigDecimal!
+  "totalBorrowAssets / totalSupplyAssets"
+  utilization: BigDecimal!
+  "Core lastUpdate (timestamp of last accrual)"
+  lastUpdate: BigInt!
+
+  "Average borrow rate per second (WAD) used for the last accrual period (AccrueInterest.prevBorrowRate)"
+  lastAvgBorrowRate: BigInt!
+  "AdaptiveCurveIrm rateAtTarget per second (WAD) from the last BorrowRateUpdate"
+  rateAtTarget: BigInt!
+  "Instantaneous borrow rate per second (WAD) after the last core event: AdaptiveCurve curve(rateAtTarget, utilization)"
+  borrowRate: BigInt!
+  borrowAPR: BigDecimal!
+  "Compounded (3rd order Taylor, as Morpho) borrow APY"
+  borrowAPY: BigDecimal!
+  "borrowAPY * utilization * (1 - fee)"
+  supplyAPY: BigDecimal!
+  rateAtTargetAPR: BigDecimal!
+
+  "Oracle price (1e36 scale, loan units per collateral unit) – refreshed once per day by an eth_call"
+  oraclePrice: BigInt
+  oraclePriceBD: BigDecimal
+  oraclePriceUpdatedAt: BigInt
+  "Collateral value in loan token at oraclePrice"
+  totalCollateralValue: BigDecimal!
+
+  "Controller supply cap (loan-token base units), mirrored from Controller"
+  supplyCap: BigInt
+
+  "Cumulative volumes (loan-token units unless noted)"
+  cumulativeSupplied: BigInt!
+  cumulativeWithdrawn: BigInt!
+  cumulativeBorrowed: BigInt!
+  cumulativeRepaid: BigInt!
+  cumulativeCollateralDeposited: BigInt!
+  cumulativeCollateralWithdrawn: BigInt!
+  cumulativeInterest: BigInt!
+  cumulativeFeeShares: BigInt!
+  cumulativeSettledDebt: BigInt!
+  cumulativeSettledCollateral: BigInt!
+  cumulativeLiquidatedRepaid: BigInt!
+  cumulativeLiquidatedCollateral: BigInt!
+  cumulativeBadDebt: BigInt!
+
+  "Positions ever opened / currently with supply / with debt / with collateral"
+  positionCount: Int!
+  activeSupplierCount: Int!
+  activeBorrowerCount: Int!
+  activeCollateralCount: Int!
+  supplyCount: Int!
+  withdrawCount: Int!
+  borrowCount: Int!
+  repayCount: Int!
+  liquidationCount: Int!
+  settlementCount: Int!
+  accrualCount: Int!
+
+  createdAtBlock: BigInt!
+  createdAtTimestamp: BigInt!
+  createdTx: Bytes!
+
+  positions: [Position!]! @derivedFrom(field: "market")
+  dailySnapshots: [MarketDailySnapshot!]! @derivedFrom(field: "market")
+  settlements: [Settlement!]! @derivedFrom(field: "market")
+  liquidations: [Liquidation!]! @derivedFrom(field: "market")
+  rateUpdates: [RateUpdate!]! @derivedFrom(field: "market")
+}
+
+"IrmRouter -> AdaptiveCurveIrm routing (emitted in the market-creation tx, before CreateMarket)"
+type MarketIrm @entity(immutable: false) {
+  "market id"
+  id: Bytes!
+  router: Bytes
+  "Concrete IRM (AdaptiveCurveIrm)"
+  model: Bytes
+  "IRM config contract applied by the model"
+  config: Bytes
+  updatedAt: BigInt!
+}
+
+type Account @entity(immutable: false) {
+  id: Bytes!
+  positionCount: Int!
+  positions: [Position!]! @derivedFrom(field: "account")
+  supplies: [Supply!]! @derivedFrom(field: "account")
+  withdrawals: [Withdraw!]! @derivedFrom(field: "account")
+  borrows: [Borrow!]! @derivedFrom(field: "account")
+  repays: [Repay!]! @derivedFrom(field: "account")
+  collateralDeposits: [SupplyCollateral!]! @derivedFrom(field: "account")
+  collateralWithdrawals: [WithdrawCollateral!]! @derivedFrom(field: "account")
+  settlementsAsBorrower: [Settlement!]! @derivedFrom(field: "borrower")
+  settlementsAsLender: [Settlement!]! @derivedFrom(field: "lender")
+  liquidations: [Liquidation!]! @derivedFrom(field: "borrower")
+}
+
+"An account's position in a market (supply shares, borrow shares, collateral) plus Lido controller/guardian state"
+type Position @entity(immutable: false) {
+  "marketId ++ account"
+  id: Bytes!
+  market: Market!
+  account: Account!
+  supplyShares: BigInt!
+  borrowShares: BigInt!
+  "Raw collateral-token units"
+  collateral: BigInt!
+
+  "Values derived at the last update of this position (market totals at that time; see README)"
+  supplyAssets: BigInt!
+  "Debt rounded up like the core (toAssetsUp)"
+  borrowAssets: BigInt!
+  supply: BigDecimal!
+  borrow: BigDecimal!
+  collateralBD: BigDecimal!
+  "collateral * oraclePrice / 1e36 in loan-token units (market.oraclePrice at last update)"
+  collateralValue: BigDecimal!
+  "borrow / collateralValue (null without debt)"
+  ltv: BigDecimal
+  "lltv * collateralValue / borrow (null without debt). < 1 is liquidatable"
+  healthFactor: BigDecimal
+  "Relative collateral price drop that would make the position liquidatable (1 - 1/HF)"
+  liquidationPriceDrop: BigDecimal
+
+  "--- LidoLendMarketController collateral activation buckets (from Collateral* events) ---"
+  activatingCollateral: BigInt!
+  dustCollateral: BigInt!
+  "collateral - activating - dust: borrowable collateral"
+  activeCollateral: BigInt!
+  activatingStart: BigInt
+  activatingDelay: BigInt
+  "Personal settlement LTV set by the controller (WAD)"
+  settlementLtv: BigInt
+
+  "--- GuardianSignals state ---"
+  suspectCount: Int!
+  strikes: BigInt!
+  banned: Boolean!
+
+  "Cumulative per-position volumes"
+  totalSupplied: BigInt!
+  totalWithdrawn: BigInt!
+  totalBorrowed: BigInt!
+  totalRepaid: BigInt!
+  totalCollateralDeposited: BigInt!
+  totalCollateralWithdrawn: BigInt!
+  settledDebt: BigInt!
+  settledCollateral: BigInt!
+  liquidatedCollateral: BigInt!
+
+  createdAtTimestamp: BigInt!
+  lastUpdatedBlock: BigInt!
+  lastUpdatedTimestamp: BigInt!
+  activationEvents: [CollateralActivationEvent!]! @derivedFrom(field: "position")
+  guardianSignals: [GuardianSignal!]! @derivedFrom(field: "position")
+}
+
+# ------------------------------------------------------------- core events ---------
+
+type Supply @entity(immutable: true) {
+  id: Bytes!
+  market: Market!
+  "onBehalf"
+  account: Account!
+  position: Position!
+  caller: Bytes!
+  assets: BigInt!
+  shares: BigInt!
+  amount: BigDecimal!
+  "True for sub-0.01 loan-token interactions (vault dust rebalances)"
+  isDust: Boolean!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  logIndex: BigInt!
+}
+
+type Withdraw @entity(immutable: true) {
+  id: Bytes!
+  market: Market!
+  "onBehalf"
+  account: Account!
+  position: Position!
+  caller: Bytes!
+  receiver: Bytes!
+  assets: BigInt!
+  shares: BigInt!
+  amount: BigDecimal!
+  isDust: Boolean!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  logIndex: BigInt!
+}
+
+type Borrow @entity(immutable: true) {
+  id: Bytes!
+  market: Market!
+  account: Account!
+  position: Position!
+  caller: Bytes!
+  receiver: Bytes!
+  assets: BigInt!
+  shares: BigInt!
+  amount: BigDecimal!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  logIndex: BigInt!
+}
+
+type Repay @entity(immutable: true) {
+  id: Bytes!
+  market: Market!
+  account: Account!
+  position: Position!
+  caller: Bytes!
+  assets: BigInt!
+  shares: BigInt!
+  amount: BigDecimal!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  logIndex: BigInt!
+}
+
+type SupplyCollateral @entity(immutable: true) {
+  id: Bytes!
+  market: Market!
+  account: Account!
+  position: Position!
+  caller: Bytes!
+  assets: BigInt!
+  amount: BigDecimal!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  logIndex: BigInt!
+}
+
+type WithdrawCollateral @entity(immutable: true) {
+  id: Bytes!
+  market: Market!
+  account: Account!
+  position: Position!
+  caller: Bytes!
+  receiver: Bytes!
+  assets: BigInt!
+  amount: BigDecimal!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  logIndex: BigInt!
+}
+
+type Liquidation @entity(immutable: true) {
+  id: Bytes!
+  market: Market!
+  borrower: Account!
+  position: Position!
+  liquidator: Bytes!
+  repaidAssets: BigInt!
+  repaidShares: BigInt!
+  seizedAssets: BigInt!
+  badDebtAssets: BigInt!
+  badDebtShares: BigInt!
+  repaid: BigDecimal!
+  seized: BigDecimal!
+  badDebt: BigDecimal!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  logIndex: BigInt!
+}
+
+"Lido Lend `settle`: a lender burns supply shares to cancel a borrower's debt and receives collateral at the oracle price (no liquidation incentive)"
+type Settlement @entity(immutable: true) {
+  id: Bytes!
+  market: Market!
+  "onBehalf: supply owner whose shares are burned (often the ERC4626 vault)"
+  lender: Account!
+  borrower: Account!
+  lenderPosition: Position!
+  borrowerPosition: Position!
+  caller: Bytes!
+  "Receives the seized collateral"
+  receiver: Bytes!
+  supplySharesBurned: BigInt!
+  borrowAssetsCanceled: BigInt!
+  borrowSharesCanceled: BigInt!
+  seizedAssets: BigInt!
+  debtCanceled: BigDecimal!
+  collateralSeized: BigDecimal!
+  "Implied price: debtCanceled / collateralSeized (loan units per collateral unit)"
+  impliedPrice: BigDecimal!
+  "Borrower's state right after the settlement"
+  borrowerBorrowSharesAfter: BigInt!
+  borrowerCollateralAfter: BigInt!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  logIndex: BigInt!
+}
+
+"Interest accrual (AccrueInterest)"
+type InterestAccrual @entity(immutable: true) {
+  id: Bytes!
+  market: Market!
+  "Average borrow rate per second (WAD) over the elapsed period"
+  prevBorrowRate: BigInt!
+  prevBorrowAPR: BigDecimal!
+  interest: BigInt!
+  interestBD: BigDecimal!
+  feeShares: BigInt!
+  "Seconds since previous accrual"
+  elapsed: BigInt!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  logIndex: BigInt!
+}
+
+"AdaptiveCurveIrm BorrowRateUpdate"
+type RateUpdate @entity(immutable: true) {
+  id: Bytes!
+  market: Market!
+  avgBorrowRate: BigInt!
+  rateAtTarget: BigInt!
+  avgBorrowAPR: BigDecimal!
+  rateAtTargetAPR: BigDecimal!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  logIndex: BigInt!
+}
+
+type FlashLoan @entity(immutable: true) {
+  id: Bytes!
+  caller: Bytes!
+  token: Bytes!
+  assets: BigInt!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  logIndex: BigInt!
+}
+
+"SetAuthorization: operator permissions (global to the core)"
+type AuthorizationChange @entity(immutable: true) {
+  id: Bytes!
+  caller: Bytes!
+  authorizer: Bytes!
+  authorized: Bytes!
+  isAuthorized: Boolean!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  logIndex: BigInt!
+}
+
+"Governance / configuration events on core, IrmRouter and AdaptiveCurveIrm"
+type AdminEvent @entity(immutable: true) {
+  id: Bytes!
+  type: AdminEventType!
+  contract: Bytes!
+  market: Market
+  address: Bytes
+  value: BigInt
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  logIndex: BigInt!
+}
+
+# ------------------------------------------------------------- snapshots ------------
+
+"End-of-day market state (UTC days). Oracle price is read once per day."
+type MarketDailySnapshot @entity(immutable: false) {
+  "marketId ++ dayIndex"
+  id: Bytes!
+  market: Market!
+  "Days since epoch (UTC)"
+  day: Int!
+  "Start of day timestamp"
+  date: Int!
+  totalSupplyAssets: BigInt!
+  totalBorrowAssets: BigInt!
+  totalCollateral: BigInt!
+  totalSupply: BigDecimal!
+  totalBorrow: BigDecimal!
+  totalCollateralBD: BigDecimal!
+  totalCollateralValue: BigDecimal!
+  utilization: BigDecimal!
+  borrowRate: BigInt!
+  rateAtTarget: BigInt!
+  borrowAPY: BigDecimal!
+  supplyAPY: BigDecimal!
+  oraclePrice: BigInt
+  supplyCap: BigInt
+  "supply / supplyCap"
+  capUsage: BigDecimal
+  "Daily flows (loan-token / collateral-token units)"
+  dailySupplied: BigInt!
+  dailyWithdrawn: BigInt!
+  dailyBorrowed: BigInt!
+  dailyRepaid: BigInt!
+  dailyCollateralDeposited: BigInt!
+  dailyCollateralWithdrawn: BigInt!
+  dailyInterest: BigInt!
+  dailySettledDebt: BigInt!
+  dailyLiquidatedRepaid: BigInt!
+  activeSupplierCount: Int!
+  activeBorrowerCount: Int!
+  eventCount: Int!
+  lastBlock: BigInt!
+}
+
+"Raw per-event datapoints feeding the MarketStats aggregation (hourly/daily)"
+type MarketDataPoint @entity(timeseries: true) {
+  id: Int8!
+  timestamp: Timestamp!
+  market: Market!
+  totalSupply: BigDecimal!
+  totalBorrow: BigDecimal!
+  totalCollateral: BigDecimal!
+  utilization: BigDecimal!
+  borrowAPY: BigDecimal!
+  supplyAPY: BigDecimal!
+  rateAtTargetAPR: BigDecimal!
+  supplied: BigDecimal!
+  withdrawn: BigDecimal!
+  borrowed: BigDecimal!
+  repaid: BigDecimal!
+  collateralDeposited: BigDecimal!
+  collateralWithdrawn: BigDecimal!
+  interest: BigDecimal!
+  settledDebt: BigDecimal!
+  liquidatedRepaid: BigDecimal!
+}
+
+"Hourly / daily market stats: volumes summed, state = last value in the interval, APY min/max"
+type MarketStats @aggregation(intervals: ["hour", "day"], source: "MarketDataPoint") {
+  id: Int8!
+  timestamp: Timestamp!
+  market: Market!
+  totalSupply: BigDecimal! @aggregate(fn: "last", arg: "totalSupply")
+  totalBorrow: BigDecimal! @aggregate(fn: "last", arg: "totalBorrow")
+  totalCollateral: BigDecimal! @aggregate(fn: "last", arg: "totalCollateral")
+  utilization: BigDecimal! @aggregate(fn: "last", arg: "utilization")
+  borrowAPY: BigDecimal! @aggregate(fn: "last", arg: "borrowAPY")
+  supplyAPY: BigDecimal! @aggregate(fn: "last", arg: "supplyAPY")
+  maxBorrowAPY: BigDecimal! @aggregate(fn: "max", arg: "borrowAPY")
+  minBorrowAPY: BigDecimal! @aggregate(fn: "min", arg: "borrowAPY")
+  rateAtTargetAPR: BigDecimal! @aggregate(fn: "last", arg: "rateAtTargetAPR")
+  supplied: BigDecimal! @aggregate(fn: "sum", arg: "supplied")
+  withdrawn: BigDecimal! @aggregate(fn: "sum", arg: "withdrawn")
+  borrowed: BigDecimal! @aggregate(fn: "sum", arg: "borrowed")
+  repaid: BigDecimal! @aggregate(fn: "sum", arg: "repaid")
+  collateralDeposited: BigDecimal! @aggregate(fn: "sum", arg: "collateralDeposited")
+  collateralWithdrawn: BigDecimal! @aggregate(fn: "sum", arg: "collateralWithdrawn")
+  interest: BigDecimal! @aggregate(fn: "sum", arg: "interest")
+  settledDebt: BigDecimal! @aggregate(fn: "sum", arg: "settledDebt")
+  liquidatedRepaid: BigDecimal! @aggregate(fn: "sum", arg: "liquidatedRepaid")
+  eventCount: Int8! @aggregate(fn: "count")
+}
+
+# ------------------------------------------------------------- controller ----------
+
+"LidoLendMarketController (per-market policy hook)"
+type Controller @entity(immutable: false) {
+  id: Bytes!
+  market: Market
+  guardianSignals: GuardianSignals
+  supplyCap: BigInt
+  frozen: Boolean!
+  paused: Boolean!
+  lastPauseDuration: BigInt
+  lastPausedAt: BigInt
+  lastResumedAt: BigInt
+  "SettlementConfig"
+  sliceFloorBps: Int
+  sliceFloorAssets: BigInt
+  fullCutBelowCollateral: BigInt
+  ltvStepBps: Int
+  "CollateralActivationConfig"
+  minActivationDelay: BigInt
+  maxActivationDelay: BigInt
+  maxDelayInflow: BigInt
+  minDepositAmount: BigInt
+  activatingLockDuration: BigInt
+  minActivationAmount: BigInt
+  maxGuardiansQuorumDelay: BigInt
+  delayPerStrike: BigInt
+  delayPerSuspect: BigInt
+  instantActivators: [InstantActivator!]! @derivedFrom(field: "controller")
+  events: [ControllerEvent!]! @derivedFrom(field: "controller")
+}
+
+type InstantActivator @entity(immutable: false) {
+  "controller ++ caller"
+  id: Bytes!
+  controller: Controller!
+  caller: Bytes!
+  enabled: Boolean!
+  updatedAt: BigInt!
+}
+
+type ControllerEvent @entity(immutable: true) {
+  id: Bytes!
+  controller: Controller!
+  type: ControllerEventType!
+  account: Bytes
+  value: BigInt
+  flag: Boolean
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  logIndex: BigInt!
+}
+
+"CollateralActivating / Activated / Drained / Dusted with the post-event activation buckets"
+type CollateralActivationEvent @entity(immutable: true) {
+  id: Bytes!
+  type: CollateralActivationEventType!
+  controller: Controller!
+  market: Market
+  position: Position
+  borrower: Bytes!
+  amount: BigInt!
+  dust: BigInt!
+  activating: BigInt!
+  activatingStart: BigInt!
+  activatingDelay: BigInt!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  logIndex: BigInt!
+}
+
+"AccessControl role grants/revocations on controller & guardian signals"
+type RoleChange @entity(immutable: true) {
+  id: Bytes!
+  contract: Bytes!
+  role: Bytes!
+  account: Bytes!
+  sender: Bytes!
+  granted: Boolean!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+# ------------------------------------------------------------- guardians -----------
+
+"GuardianSignals registry. Heartbeats (~1/min) are aggregated, not stored individually."
+type GuardianSignals @entity(immutable: false) {
+  id: Bytes!
+  quorum: BigInt
+  suspectWindow: BigInt
+  "Latest QuorumFrontierAdvanced timestamp"
+  quorumFrontier: BigInt
+  heartbeatCount: BigInt!
+  frontierAdvanceCount: BigInt!
+  lastHeartbeatAt: BigInt
+  lastHeartbeatGuardian: Bytes
+  signalCount: Int!
+  guardians: [Guardian!]! @derivedFrom(field: "registry")
+  dailyStats: [GuardianDailyStat!]! @derivedFrom(field: "registry")
+  signals: [GuardianSignal!]! @derivedFrom(field: "registry")
+}
+
+type Guardian @entity(immutable: false) {
+  id: Bytes!
+  registry: GuardianSignals!
+  active: Boolean!
+  delegate: Bytes
+  heartbeatCount: BigInt!
+  "Timestamp / block reported in the latest heartbeat payload"
+  lastHeartbeatAt: BigInt
+  lastHeartbeatBlock: BigInt
+  lastHeartbeatData: Bytes
+  addedAt: BigInt
+  removedAt: BigInt
+}
+
+"Per-UTC-day heartbeat liveness for the guardian set"
+type GuardianDailyStat @entity(immutable: false) {
+  "registry ++ dayIndex"
+  id: Bytes!
+  registry: GuardianSignals!
+  day: Int!
+  date: Int!
+  heartbeats: Int!
+  frontierAdvances: Int!
+  signals: Int!
+  firstHeartbeatAt: BigInt
+  lastHeartbeatAt: BigInt
+  "Longest gap between consecutive heartbeats in the day (seconds)"
+  maxHeartbeatGap: BigInt!
+}
+
+"Suspect / flag / ban signals raised by guardians against an account in a market"
+type GuardianSignal @entity(immutable: true) {
+  id: Bytes!
+  registry: GuardianSignals!
+  type: GuardianSignalType!
+  market: Market!
+  position: Position!
+  account: Bytes!
+  guardian: Bytes
+  actor: Bytes
+  strikes: BigInt
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  logIndex: BigInt!
+}
+
+# ------------------------------------------------------------- circuit breaker -----
+
+type Pauser @entity(immutable: false) {
+  "pauser address"
+  id: Bytes!
+  pausable: Bytes
+  heartbeatExpiry: BigInt
+  pauseCount: Int!
+}
+
+type PauseTrigger @entity(immutable: true) {
+  id: Bytes!
+  pausable: Bytes!
+  pauser: Bytes!
+  pauseDuration: BigInt!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+# ------------------------------------------------------------- ERC4626 vault -------
+
+"LidoLendERC4626 vault that supplies into a market and exposes lender settlement"
+type Vault @entity(immutable: false) {
+  id: Bytes!
+  market: Market!
+  name: String!
+  symbol: String!
+  asset: Bytes!
+  "Vault share supply (from Transfer mint/burn)"
+  totalSupply: BigInt!
+  "Loan assets backing the vault = vault's core supply shares converted at market totals"
+  totalAssets: BigInt!
+  "totalAssets / totalSupply"
+  sharePrice: BigDecimal!
+  holderCount: Int!
+  depositCount: Int!
+  withdrawCount: Int!
+  settleCount: Int!
+  fallbackExitCount: Int!
+  cumulativeDeposited: BigInt!
+  cumulativeWithdrawn: BigInt!
+  cumulativeSettledShares: BigInt!
+  cumulativeCollateralPaidOut: BigInt!
+  holders: [VaultHolder!]! @derivedFrom(field: "vault")
+  deposits: [VaultDeposit!]! @derivedFrom(field: "vault")
+  withdrawals: [VaultWithdraw!]! @derivedFrom(field: "vault")
+  settlements: [VaultSettlement!]! @derivedFrom(field: "vault")
+  dailySnapshots: [VaultDailySnapshot!]! @derivedFrom(field: "vault")
+}
+
+type VaultHolder @entity(immutable: false) {
+  "vault ++ account"
+  id: Bytes!
+  vault: Vault!
+  account: Bytes!
+  balance: BigInt!
+}
+
+type VaultDeposit @entity(immutable: true) {
+  id: Bytes!
+  vault: Vault!
+  sender: Bytes!
+  owner: Bytes!
+  assets: BigInt!
+  shares: BigInt!
+  isDust: Boolean!
+  sharePrice: BigDecimal!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  logIndex: BigInt!
+}
+
+type VaultWithdraw @entity(immutable: true) {
+  id: Bytes!
+  vault: Vault!
+  sender: Bytes!
+  receiver: Bytes!
+  owner: Bytes!
+  assets: BigInt!
+  shares: BigInt!
+  isDust: Boolean!
+  sharePrice: BigDecimal!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  logIndex: BigInt!
+}
+
+"Vault `settle` (Settled) and `fallbackExit` (FallbackExit) lender exits"
+type VaultSettlement @entity(immutable: true) {
+  id: Bytes!
+  vault: Vault!
+  "SETTLED or FALLBACK_EXIT"
+  kind: String!
+  caller: Bytes!
+  owner: Bytes!
+  receiver: Bytes!
+  sharesBurned: BigInt!
+  "FallbackExit only: shares serviced by settlement"
+  sharesSettled: BigInt
+  "FallbackExit only: loan assets from liquidity"
+  assetsWithdrawn: BigInt
+  collateralSeized: BigInt!
+  debtCanceled: BigInt!
+  blockNumber: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+  logIndex: BigInt!
+}
+
+type VaultDailySnapshot @entity(immutable: false) {
+  "vault ++ dayIndex"
+  id: Bytes!
+  vault: Vault!
+  day: Int!
+  date: Int!
+  totalAssets: BigInt!
+  totalSupply: BigInt!
+  sharePrice: BigDecimal!
+  dailyDeposited: BigInt!
+  dailyWithdrawn: BigInt!
+  dailySettledShares: BigInt!
+  lastBlock: BigInt!
+}
