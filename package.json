@@ -7,6 +7,7 @@
     "codegen": "graph codegen",
     "build": "graph build",
     "test": "graph test",
+    "verify:rpc": "node scripts/verify-rpc.mjs",
     "deploy": "graph deploy lido-lend"
   },
   "dependencies": {

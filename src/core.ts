@@ -533,7 +533,8 @@ export function handleLiquidate(event: LiquidateEvent): void {
   commitPosition(position, market, before, event);
   let flows = new Flows();
   flows.liquidatedRepaid = repaidAssets;
-  flows.collateralWithdrawn = seized;
+  // Seized collateral is not a withdrawal. It has its own cumulative and timeseries fields.
+  flows.liquidatedCollateral = seized;
   commitMarket(market, event, flows);
 }
 
@@ -597,7 +598,8 @@ export function handleSettle(event: SettleEvent): void {
 
   let flows = new Flows();
   flows.settledDebt = canceled;
-  flows.collateralWithdrawn = seized;
+  // Seized collateral is not a withdrawal. cumulativeCollateralWithdrawn stays withdraw-only.
+  flows.settledCollateral = seized;
   commitMarket(market, event, flows);
   if (marketVault(market.id).equals(event.params.onBehalf)) syncVault(market, event);
 }

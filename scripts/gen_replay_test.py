@@ -162,7 +162,7 @@ out.append(f'''    assert.fieldEquals("Market", "{mid}", "totalCollateral", "{to
   }});
 
   test("guardian heartbeats aggregated, not stored per event", () => {{
-    assert.fieldEquals("GuardianSignals", "0xc8a8cbbf4c55980f85332fd8470df0fc52d690ac", "heartbeatCount", "{sum(1 for l in logs if l['topics'][0].startswith('0x9068f88c'))}");
+    assert.fieldEquals("GuardianRegistry", "0xc8a8cbbf4c55980f85332fd8470df0fc52d690ac", "heartbeatCount", "{sum(1 for l in logs if l['topics'][0].startswith('0x9068f88c'))}");
     assert.entityCount("GuardianSignal", {sum(1 for l in logs if l['address'].lower()=='0xc8a8cbbf4c55980f85332fd8470df0fc52d690ac' and l['topics'][0][:10] in ('0xbed1c862','0xae278571','0x15d0f3ff','0x72077df4','0xac6a5e67','0x793d8e71','0x771c0cf8','0x53bfedc1'))});
   }});
 }});''')

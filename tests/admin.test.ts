@@ -26,6 +26,7 @@ import {
   handleGuardianSuspectWindowSet, handleGuardianUnbanned, handleGuardianUnflagged, handleGuardianBanned,
   handleGuardianRoleGranted, handleGuardianRoleRevoked,
 } from "../src/guardian";
+import { eventId } from "../src/helpers";
 import { handleVaultFallbackExit, handleVaultSettled, handleVaultTransfer, handleVaultWithdraw } from "../src/vault";
 import { handleHeartbeatUpdated, handlePauserSet, handlePauseTriggered } from "../src/circuitBreaker";
 import {
@@ -143,8 +144,8 @@ describe("GuardianSignals committee & signal lifecycle", () => {
     let g = GUARDIAN.toHexString();
     assert.fieldEquals("Guardian", g, "active", "true");
     assert.fieldEquals("Guardian", g, "delegate", BOB.toHexString());
-    assert.fieldEquals("GuardianSignals", GSIG.toHexString(), "quorum", "1");
-    assert.fieldEquals("GuardianSignals", GSIG.toHexString(), "suspectWindow", "86400");
+    assert.fieldEquals("GuardianRegistry", GSIG.toHexString(), "quorum", "1");
+    assert.fieldEquals("GuardianRegistry", GSIG.toHexString(), "suspectWindow", "86400");
     handleGuardianGuardianRemoved(changetype<GS.GuardianRemoved>(mk(GSIG, T0 + 1, [P("guardian", A(GUARDIAN))])));
     assert.fieldEquals("Guardian", g, "active", "false");
     assert.entityCount("RoleChange", 2);
@@ -181,8 +182,10 @@ describe("Vault exits", () => {
   test("withdraw, settled and fallbackExit", () => {
     handleVaultTransfer(vaultTransferEvent(ALICE, Address.zero(), e18("1"), T0 + 2));
     handleVaultWithdraw(changetype<VA.Withdraw>(mk(VAULT, T0 + 2, [P("sender", A(ALICE)), P("receiver", A(ALICE)), P("owner", A(ALICE)), P("assets", U(e18("1"))), P("shares", U(e18("1")))])));
-    handleVaultSettled(changetype<VA.Settled>(mk(VAULT, T0 + 3, [P("caller", A(ALICE)), P("owner", A(ALICE)), P("receiver", A(ALICE)), P("sharesBurned", U(e18("2"))), P("collateralSeized", U(e18("1"))), P("debtCanceled", U(e18("2")))])));
-    handleVaultFallbackExit(changetype<VA.FallbackExit>(mk(VAULT, T0 + 4, [P("caller", A(ALICE)), P("owner", A(ALICE)), P("receiver", A(ALICE)), P("sharesBurned", U(e18("3"))), P("sharesSettled", U(e18("2"))), P("assetsWithdrawn", U(e18("1"))), P("collateralSeized", U(e18("1"))), P("debtCanceled", U(e18("2")))])));
+    let settled = changetype<VA.Settled>(mk(VAULT, T0 + 3, [P("caller", A(ALICE)), P("owner", A(ALICE)), P("receiver", A(ALICE)), P("sharesBurned", U(e18("2"))), P("collateralSeized", U(e18("1"))), P("debtCanceled", U(e18("2")))]));
+    handleVaultSettled(settled);
+    let fallback = changetype<VA.FallbackExit>(mk(VAULT, T0 + 4, [P("caller", A(ALICE)), P("owner", A(ALICE)), P("receiver", A(ALICE)), P("sharesBurned", U(e18("3"))), P("sharesSettled", U(e18("2"))), P("assetsWithdrawn", U(e18("1"))), P("collateralSeized", U(e18("1"))), P("debtCanceled", U(e18("2")))]));
+    handleVaultFallbackExit(fallback);
     let v = VAULT.toHexString();
     assert.fieldEquals("Vault", v, "totalSupply", e18("9").toString());
     assert.fieldEquals("Vault", v, "withdrawCount", "1");
@@ -192,6 +195,11 @@ describe("Vault exits", () => {
     assert.fieldEquals("Vault", v, "cumulativeCollateralPaidOut", e18("2").toString());
     assert.fieldEquals("VaultHolder", VAULT.concat(ALICE).toHexString(), "balance", e18("9").toString());
     assert.entityCount("VaultSettlement", 2);
+    // Both exit kinds live on VaultSettlement. settleCount counts settle() only.
+    assert.fieldEquals("VaultSettlement", eventId(settled).toHexString(), "kind", "SETTLED");
+    assert.fieldEquals("VaultSettlement", eventId(settled).toHexString(), "isFallbackExit", "false");
+    assert.fieldEquals("VaultSettlement", eventId(fallback).toHexString(), "kind", "FALLBACK_EXIT");
+    assert.fieldEquals("VaultSettlement", eventId(fallback).toHexString(), "isFallbackExit", "true");
   });
 });
 

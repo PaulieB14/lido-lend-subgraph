@@ -1,5 +1,5 @@
 specVersion: 1.3.0
-description: Lido Lend (Morpho Blue fork) on Ethereum - markets, positions, settlements, controller and guardian signals
+description: Lido Lend on Ethereum mainnet. Morpho Blue fork for the WETH/wstETH market — positions, borrow and supply rates, settlements, collateral activation, guardian signals, the ERC-4626 lender vault and the circuit breaker.
 repository: https://github.com/PaulieB14/lido-lend-subgraph
 indexerHints:
   prune: auto
@@ -176,7 +176,7 @@ dataSources:
       apiVersion: 0.0.9
       language: wasm/assemblyscript
       entities:
-        - GuardianSignals
+        - GuardianRegistry
         - Guardian
         - GuardianSignal
       abis:

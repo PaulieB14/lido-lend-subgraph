@@ -35,14 +35,17 @@ export class Flows {
   borrowed: BigInt = ZERO;
   repaid: BigInt = ZERO;
   collateralDeposited: BigInt = ZERO;
+  /** Voluntary WithdrawCollateral only. Settlement and liquidation use the seized fields. */
   collateralWithdrawn: BigInt = ZERO;
   interest: BigInt = ZERO;
   settledDebt: BigInt = ZERO;
+  settledCollateral: BigInt = ZERO;
   liquidatedRepaid: BigInt = ZERO;
+  liquidatedCollateral: BigInt = ZERO;
 }
 
 function refreshOraclePrice(market: Market, timestamp: BigInt): void {
-  // The only recurring eth_call: once per market per UTC day (and at creation).
+  // Recurring eth_call, once per market-changing event (not per block). Still stale between events.
   let result = Oracle.bind(Address.fromBytes(market.oracle)).try_price();
   if (!result.reverted) {
     market.oraclePrice = result.value;
@@ -78,29 +81,46 @@ export function updateMarketDerived(market: Market): void {
   market.totalCollateralValue = collateralValueOf(market, market.totalCollateral);
 }
 
+function zeroDaily(snap: MarketDailySnapshot): void {
+  snap.dailySupplied = ZERO;
+  snap.dailyWithdrawn = ZERO;
+  snap.dailyBorrowed = ZERO;
+  snap.dailyRepaid = ZERO;
+  snap.dailyCollateralDeposited = ZERO;
+  snap.dailyCollateralWithdrawn = ZERO;
+  snap.dailyInterest = ZERO;
+  snap.dailySettledDebt = ZERO;
+  snap.dailySettledCollateral = ZERO;
+  snap.dailyLiquidatedRepaid = ZERO;
+  snap.dailyLiquidatedCollateral = ZERO;
+  snap.dailySuppliedBD = ZERO_BD;
+  snap.dailyWithdrawnBD = ZERO_BD;
+  snap.dailyBorrowedBD = ZERO_BD;
+  snap.dailyRepaidBD = ZERO_BD;
+  snap.dailyCollateralDepositedBD = ZERO_BD;
+  snap.dailyCollateralWithdrawnBD = ZERO_BD;
+  snap.dailyInterestBD = ZERO_BD;
+  snap.dailySettledDebtBD = ZERO_BD;
+  snap.dailySettledCollateralBD = ZERO_BD;
+  snap.dailyLiquidatedRepaidBD = ZERO_BD;
+  snap.dailyLiquidatedCollateralBD = ZERO_BD;
+}
+
 /**
- * Finalise a market-changing core event: derived fields, daily snapshot (+ daily oracle read),
+ * Finalise a market-changing core event: oracle read, derived fields, daily snapshot,
  * timeseries datapoint, save.
  */
 export function commitMarket(market: Market, event: ethereum.Event, flows: Flows): void {
+  refreshOraclePrice(market, event.block.timestamp);
   let day = dayIndex(event.block.timestamp);
   let snapId = market.id.concatI32(day);
   let snap = MarketDailySnapshot.load(snapId);
   if (snap == null) {
-    refreshOraclePrice(market, event.block.timestamp);
     snap = new MarketDailySnapshot(snapId);
     snap.market = market.id;
     snap.day = day;
     snap.date = day * 86400;
-    snap.dailySupplied = ZERO;
-    snap.dailyWithdrawn = ZERO;
-    snap.dailyBorrowed = ZERO;
-    snap.dailyRepaid = ZERO;
-    snap.dailyCollateralDeposited = ZERO;
-    snap.dailyCollateralWithdrawn = ZERO;
-    snap.dailyInterest = ZERO;
-    snap.dailySettledDebt = ZERO;
-    snap.dailyLiquidatedRepaid = ZERO;
+    zeroDaily(snap);
     snap.eventCount = 0;
   }
   updateMarketDerived(market);
@@ -130,7 +150,20 @@ export function commitMarket(market: Market, event: ethereum.Event, flows: Flows
   snap.dailyCollateralWithdrawn = snap.dailyCollateralWithdrawn.plus(flows.collateralWithdrawn);
   snap.dailyInterest = snap.dailyInterest.plus(flows.interest);
   snap.dailySettledDebt = snap.dailySettledDebt.plus(flows.settledDebt);
+  snap.dailySettledCollateral = snap.dailySettledCollateral.plus(flows.settledCollateral);
   snap.dailyLiquidatedRepaid = snap.dailyLiquidatedRepaid.plus(flows.liquidatedRepaid);
+  snap.dailyLiquidatedCollateral = snap.dailyLiquidatedCollateral.plus(flows.liquidatedCollateral);
+  snap.dailySuppliedBD = toDecimal(snap.dailySupplied, market.loanDecimals);
+  snap.dailyWithdrawnBD = toDecimal(snap.dailyWithdrawn, market.loanDecimals);
+  snap.dailyBorrowedBD = toDecimal(snap.dailyBorrowed, market.loanDecimals);
+  snap.dailyRepaidBD = toDecimal(snap.dailyRepaid, market.loanDecimals);
+  snap.dailyCollateralDepositedBD = toDecimal(snap.dailyCollateralDeposited, market.collateralDecimals);
+  snap.dailyCollateralWithdrawnBD = toDecimal(snap.dailyCollateralWithdrawn, market.collateralDecimals);
+  snap.dailyInterestBD = toDecimal(snap.dailyInterest, market.loanDecimals);
+  snap.dailySettledDebtBD = toDecimal(snap.dailySettledDebt, market.loanDecimals);
+  snap.dailySettledCollateralBD = toDecimal(snap.dailySettledCollateral, market.collateralDecimals);
+  snap.dailyLiquidatedRepaidBD = toDecimal(snap.dailyLiquidatedRepaid, market.loanDecimals);
+  snap.dailyLiquidatedCollateralBD = toDecimal(snap.dailyLiquidatedCollateral, market.collateralDecimals);
   snap.activeSupplierCount = market.activeSupplierCount;
   snap.activeBorrowerCount = market.activeBorrowerCount;
   snap.eventCount = snap.eventCount + 1;
@@ -142,7 +175,7 @@ export function commitMarket(market: Market, event: ethereum.Event, flows: Flows
 }
 
 function writeDataPoint(market: Market, event: ethereum.Event, flows: Flows): void {
-  // Timeseries datapoint (id/timestamp are assigned by graph-node)
+  // Timeseries Timestamp is microseconds. id is assigned by graph-node.
   let point = new MarketDataPoint(0);
   point.timestamp = event.block.timestamp.toI64() * 1000000;
   point.market = market.id;
@@ -161,7 +194,9 @@ function writeDataPoint(market: Market, event: ethereum.Event, flows: Flows): vo
   point.collateralWithdrawn = toDecimal(flows.collateralWithdrawn, market.collateralDecimals);
   point.interest = toDecimal(flows.interest, market.loanDecimals);
   point.settledDebt = toDecimal(flows.settledDebt, market.loanDecimals);
+  point.settledCollateral = toDecimal(flows.settledCollateral, market.collateralDecimals);
   point.liquidatedRepaid = toDecimal(flows.liquidatedRepaid, market.loanDecimals);
+  point.liquidatedCollateral = toDecimal(flows.liquidatedCollateral, market.collateralDecimals);
   point.save();
 }
 
