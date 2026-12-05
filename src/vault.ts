@@ -158,6 +158,7 @@ export function handleVaultSettled(event: Settled): void {
   let e = new VaultSettlement(eventId(event));
   e.vault = v.id;
   e.kind = "SETTLED";
+  e.isFallbackExit = false;
   e.caller = event.params.caller;
   e.owner = event.params.owner;
   e.receiver = event.params.receiver;
@@ -180,6 +181,7 @@ export function handleVaultFallbackExit(event: FallbackExit): void {
   let e = new VaultSettlement(eventId(event));
   e.vault = v.id;
   e.kind = "FALLBACK_EXIT";
+  e.isFallbackExit = true;
   e.caller = event.params.caller;
   e.owner = event.params.owner;
   e.receiver = event.params.receiver;

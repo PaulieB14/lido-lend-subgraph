@@ -3,16 +3,16 @@ import {
   Banned, DelegateSet, FlagPruned, Flagged, GuardianAdded, GuardianRemoved, Heartbeat, QuorumFrontierAdvanced,
   QuorumSet, RoleGranted, RoleRevoked, SuspectCleared, SuspectPruned, SuspectWindowSet, Suspected, Unbanned, Unflagged,
 } from "../generated/GuardianSignals/GuardianSignals";
-import { Guardian, GuardianDailyStat, GuardianSignal, GuardianSignals, Market } from "../generated/schema";
+import { Guardian, GuardianDailyStat, GuardianRegistry, GuardianSignal, Market } from "../generated/schema";
 import { ZERO } from "./constants";
 import { dayIndex, eventId } from "./helpers";
 import { commitPosition, getOrCreatePosition, PositionFlags } from "./market";
 import { roleChange } from "./controller";
 
-function getOrCreateRegistry(address: Address): GuardianSignals {
-  let r = GuardianSignals.load(address);
+function getOrCreateRegistry(address: Address): GuardianRegistry {
+  let r = GuardianRegistry.load(address);
   if (r == null) {
-    r = new GuardianSignals(address);
+    r = new GuardianRegistry(address);
     r.heartbeatCount = ZERO;
     r.frontierAdvanceCount = ZERO;
     r.signalCount = 0;
@@ -50,7 +50,7 @@ function getOrCreateDaily(registry: Bytes, timestamp: BigInt): GuardianDailyStat
 
 // ----------------------------------------------------- liveness (aggregated only) -----
 
-/** ~1/min: never stored per event. Updates registry, guardian and daily counters. */
+/** About once an hour (~24/day on mainnet). Never stored per event. Updates registry, guardian and daily counters. */
 export function handleGuardianHeartbeat(event: Heartbeat): void {
   let registry = getOrCreateRegistry(event.address);
   let ts = event.block.timestamp;

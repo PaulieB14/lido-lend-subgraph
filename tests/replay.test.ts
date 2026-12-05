@@ -932,7 +932,7 @@ describe("Mainnet replay: 748 real logs, blocks 26291294-26557006", () => {
   });
 
   test("guardian heartbeats aggregated, not stored per event", () => {
-    assert.fieldEquals("GuardianSignals", "0xc8a8cbbf4c55980f85332fd8470df0fc52d690ac", "heartbeatCount", "244");
+    assert.fieldEquals("GuardianRegistry", "0xc8a8cbbf4c55980f85332fd8470df0fc52d690ac", "heartbeatCount", "244");
     assert.entityCount("GuardianSignal", 2);
   });
 });

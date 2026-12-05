@@ -7,9 +7,17 @@
 #  - Raw on-chain integers are BigInt (token base units, shares, WAD-scaled rates).
 #  - Fields ending in `BD` / with a decimal meaning are BigDecimal normalised by token
 #    decimals (amounts) or 1e18 (rates/ratios). APR/APY are fractions (0.04 = 4%).
+#  - MarketDailySnapshot `daily*` BigInt flows are raw base units (wei). The `*BD`
+#    twins and MarketStats / MarketDataPoint volumes are token units (human amounts).
+#  - MarketDataPoint.timestamp and MarketStats.timestamp are microseconds since the
+#    Unix epoch (Graph timeseries Timestamp). Divide by 1_000_000 for seconds.
+#    Block timestamps everywhere else are seconds.
+#  - Derived market fields (rates, oracle price, position assets, LTV, health) are
+#    exact as of the last event that wrote them. They go stale until the next event.
+#    There is no block handler. See the README "Staleness" section.
 #  - Every on-chain event entity is immutable, id = txHash ++ logIndex (Bytes).
 #  - Mutable state entities are updated in place; history lives in event entities,
-#    daily snapshots and the MarketStats / VaultStats timeseries aggregations.
+#    daily snapshots and the MarketStats timeseries aggregations.
 # =====================================================================================
 
 # ------------------------------------------------------------------------- enums ----
@@ -130,7 +138,7 @@ type Market @entity(immutable: false) {
   lastAvgBorrowRate: BigInt!
   "AdaptiveCurveIrm rateAtTarget per second (WAD) from the last BorrowRateUpdate"
   rateAtTarget: BigInt!
-  "Instantaneous borrow rate per second (WAD) after the last core event: AdaptiveCurve curve(rateAtTarget, utilization)"
+  "Instantaneous borrow rate per second (WAD) at the last core event or BorrowRateUpdate: AdaptiveCurve curve(rateAtTarget, utilization). AdaptiveCurveIrm keeps adapting rateAtTarget with time after lastUpdate, so this diverges from borrowRateView until the next interaction. No block handler."
   borrowRate: BigInt!
   borrowAPR: BigDecimal!
   "Compounded (3rd order Taylor, as Morpho) borrow APY"
@@ -139,7 +147,7 @@ type Market @entity(immutable: false) {
   supplyAPY: BigDecimal!
   rateAtTargetAPR: BigDecimal!
 
-  "Oracle price (1e36 scale, loan units per collateral unit) – refreshed once per day by an eth_call"
+  "Oracle price (1e36 scale, loan units per collateral unit). eth_call on every market-changing event. Stale between events; no block handler."
   oraclePrice: BigInt
   oraclePriceBD: BigDecimal
   oraclePriceUpdatedAt: BigInt
@@ -149,12 +157,13 @@ type Market @entity(immutable: false) {
   "Controller supply cap (loan-token base units), mirrored from Controller"
   supplyCap: BigInt
 
-  "Cumulative volumes (loan-token units unless noted)"
+  "Cumulative volumes in token base units (wei). Loan fields use the loan token; collateral fields use the collateral token. Conservation: totalCollateral = cumulativeCollateralDeposited - cumulativeCollateralWithdrawn - cumulativeSettledCollateral - cumulativeLiquidatedCollateral."
   cumulativeSupplied: BigInt!
   cumulativeWithdrawn: BigInt!
   cumulativeBorrowed: BigInt!
   cumulativeRepaid: BigInt!
   cumulativeCollateralDeposited: BigInt!
+  "Voluntary WithdrawCollateral only. Seized collateral is cumulativeSettledCollateral and cumulativeLiquidatedCollateral, not this field."
   cumulativeCollateralWithdrawn: BigInt!
   cumulativeInterest: BigInt!
   cumulativeFeeShares: BigInt!
@@ -186,6 +195,16 @@ type Market @entity(immutable: false) {
   settlements: [Settlement!]! @derivedFrom(field: "market")
   liquidations: [Liquidation!]! @derivedFrom(field: "market")
   rateUpdates: [RateUpdate!]! @derivedFrom(field: "market")
+  "Event lists below are derived at query time."
+  supplies: [Supply!]! @derivedFrom(field: "market")
+  withdrawals: [Withdraw!]! @derivedFrom(field: "market")
+  borrows: [Borrow!]! @derivedFrom(field: "market")
+  repays: [Repay!]! @derivedFrom(field: "market")
+  collateralDeposits: [SupplyCollateral!]! @derivedFrom(field: "market")
+  collateralWithdrawals: [WithdrawCollateral!]! @derivedFrom(field: "market")
+  accruals: [InterestAccrual!]! @derivedFrom(field: "market")
+  adminEvents: [AdminEvent!]! @derivedFrom(field: "market")
+  collateralActivations: [CollateralActivationEvent!]! @derivedFrom(field: "market")
 }
 
 "IrmRouter -> AdaptiveCurveIrm routing (emitted in the market-creation tx, before CreateMarket)"
@@ -226,9 +245,9 @@ type Position @entity(immutable: false) {
   "Raw collateral-token units"
   collateral: BigInt!
 
-  "Values derived at the last update of this position (market totals at that time; see README)"
+  "Share-to-asset conversion at this position's last update (lastUpdatedTimestamp). Excludes interest accrued on the market since then. AccrueInterest rewrites the fee recipient only; other positions stay stale until touched. See README."
   supplyAssets: BigInt!
-  "Debt rounded up like the core (toAssetsUp)"
+  "Debt rounded up like the core (toAssetsUp), as of lastUpdatedTimestamp. Same staleness as supplyAssets."
   borrowAssets: BigInt!
   supply: BigDecimal!
   borrow: BigDecimal!
@@ -494,7 +513,7 @@ type AdminEvent @entity(immutable: true) {
 
 # ------------------------------------------------------------- snapshots ------------
 
-"End-of-day market state (UTC days). Oracle price is read once per day."
+"End-of-day market state (UTC days). Oracle price is refreshed on every market event and copied here. daily* BigInt flows are raw base units (wei). *BD twins are token units, the same scale as MarketStats."
 type MarketDailySnapshot @entity(immutable: false) {
   "marketId ++ dayIndex"
   id: Bytes!
@@ -519,25 +538,40 @@ type MarketDailySnapshot @entity(immutable: false) {
   supplyCap: BigInt
   "supply / supplyCap"
   capUsage: BigDecimal
-  "Daily flows (loan-token / collateral-token units)"
+  "Daily flows in raw token base units (wei). Loan flows use loan decimals; collateral flows use collateral decimals. *BD fields are the same amounts in token units."
   dailySupplied: BigInt!
   dailyWithdrawn: BigInt!
   dailyBorrowed: BigInt!
   dailyRepaid: BigInt!
   dailyCollateralDeposited: BigInt!
+  "Voluntary WithdrawCollateral only (raw). Seized collateral is dailySettledCollateral and dailyLiquidatedCollateral."
   dailyCollateralWithdrawn: BigInt!
   dailyInterest: BigInt!
   dailySettledDebt: BigInt!
+  dailySettledCollateral: BigInt!
   dailyLiquidatedRepaid: BigInt!
+  dailyLiquidatedCollateral: BigInt!
+  dailySuppliedBD: BigDecimal!
+  dailyWithdrawnBD: BigDecimal!
+  dailyBorrowedBD: BigDecimal!
+  dailyRepaidBD: BigDecimal!
+  dailyCollateralDepositedBD: BigDecimal!
+  dailyCollateralWithdrawnBD: BigDecimal!
+  dailyInterestBD: BigDecimal!
+  dailySettledDebtBD: BigDecimal!
+  dailySettledCollateralBD: BigDecimal!
+  dailyLiquidatedRepaidBD: BigDecimal!
+  dailyLiquidatedCollateralBD: BigDecimal!
   activeSupplierCount: Int!
   activeBorrowerCount: Int!
   eventCount: Int!
   lastBlock: BigInt!
 }
 
-"Raw per-event datapoints feeding the MarketStats aggregation (hourly/daily)"
+"Per-event datapoints feeding the MarketStats aggregation (hourly/daily). Volumes are token units, not wei. collateralWithdrawn is voluntary WithdrawCollateral only."
 type MarketDataPoint @entity(timeseries: true) {
   id: Int8!
+  "Event time, microseconds since the Unix epoch (block.timestamp seconds × 1_000_000)."
   timestamp: Timestamp!
   market: Market!
   totalSupply: BigDecimal!
@@ -552,15 +586,21 @@ type MarketDataPoint @entity(timeseries: true) {
   borrowed: BigDecimal!
   repaid: BigDecimal!
   collateralDeposited: BigDecimal!
+  "Voluntary WithdrawCollateral only, collateral-token units. Does not include collateral seized in settlement or liquidation."
   collateralWithdrawn: BigDecimal!
   interest: BigDecimal!
   settledDebt: BigDecimal!
+  "Collateral seized by settle(), collateral-token units."
+  settledCollateral: BigDecimal!
   liquidatedRepaid: BigDecimal!
+  "Collateral seized by liquidate(), collateral-token units."
+  liquidatedCollateral: BigDecimal!
 }
 
-"Hourly / daily market stats: volumes summed, state = last value in the interval, APY min/max"
+"Hourly / daily market stats: volumes summed, state = last value in the interval, APY min/max. Volumes are token units. collateralWithdrawn sums voluntary withdrawals only."
 type MarketStats @aggregation(intervals: ["hour", "day"], source: "MarketDataPoint") {
   id: Int8!
+  "Start of the hour or day bucket, microseconds since the Unix epoch (not seconds)."
   timestamp: Timestamp!
   market: Market!
   totalSupply: BigDecimal! @aggregate(fn: "last", arg: "totalSupply")
@@ -577,10 +617,13 @@ type MarketStats @aggregation(intervals: ["hour", "day"], source: "MarketDataPoi
   borrowed: BigDecimal! @aggregate(fn: "sum", arg: "borrowed")
   repaid: BigDecimal! @aggregate(fn: "sum", arg: "repaid")
   collateralDeposited: BigDecimal! @aggregate(fn: "sum", arg: "collateralDeposited")
+  "Sum of voluntary WithdrawCollateral only, collateral-token units."
   collateralWithdrawn: BigDecimal! @aggregate(fn: "sum", arg: "collateralWithdrawn")
   interest: BigDecimal! @aggregate(fn: "sum", arg: "interest")
   settledDebt: BigDecimal! @aggregate(fn: "sum", arg: "settledDebt")
+  settledCollateral: BigDecimal! @aggregate(fn: "sum", arg: "settledCollateral")
   liquidatedRepaid: BigDecimal! @aggregate(fn: "sum", arg: "liquidatedRepaid")
+  liquidatedCollateral: BigDecimal! @aggregate(fn: "sum", arg: "liquidatedCollateral")
   eventCount: Int8! @aggregate(fn: "count")
 }
 
@@ -590,7 +633,8 @@ type MarketStats @aggregation(intervals: ["hour", "day"], source: "MarketDataPoi
 type Controller @entity(immutable: false) {
   id: Bytes!
   market: Market
-  guardianSignals: GuardianSignals
+  "GuardianSignals contract bound to this controller. The entity is GuardianRegistry so the root query `guardianSignals` stays the GuardianSignal event list."
+  guardianSignals: GuardianRegistry
   supplyCap: BigInt
   frozen: Boolean!
   paused: Boolean!
@@ -672,8 +716,8 @@ type RoleChange @entity(immutable: true) {
 
 # ------------------------------------------------------------- guardians -----------
 
-"GuardianSignals registry. Heartbeats (~1/min) are aggregated, not stored individually."
-type GuardianSignals @entity(immutable: false) {
+"GuardianSignals contract state. Named GuardianRegistry so it does not pluralize to the same root field as GuardianSignal. Heartbeats are about once an hour (~24/day on mainnet), aggregated, not stored individually."
+type GuardianRegistry @entity(immutable: false) {
   id: Bytes!
   quorum: BigInt
   suspectWindow: BigInt
@@ -691,7 +735,7 @@ type GuardianSignals @entity(immutable: false) {
 
 type Guardian @entity(immutable: false) {
   id: Bytes!
-  registry: GuardianSignals!
+  registry: GuardianRegistry!
   active: Boolean!
   delegate: Bytes
   heartbeatCount: BigInt!
@@ -707,7 +751,7 @@ type Guardian @entity(immutable: false) {
 type GuardianDailyStat @entity(immutable: false) {
   "registry ++ dayIndex"
   id: Bytes!
-  registry: GuardianSignals!
+  registry: GuardianRegistry!
   day: Int!
   date: Int!
   heartbeats: Int!
@@ -722,7 +766,7 @@ type GuardianDailyStat @entity(immutable: false) {
 "Suspect / flag / ban signals raised by guardians against an account in a market"
 type GuardianSignal @entity(immutable: true) {
   id: Bytes!
-  registry: GuardianSignals!
+  registry: GuardianRegistry!
   type: GuardianSignalType!
   market: Market!
   position: Position!
@@ -826,12 +870,14 @@ type VaultWithdraw @entity(immutable: true) {
   logIndex: BigInt!
 }
 
-"Vault `settle` (Settled) and `fallbackExit` (FallbackExit) lender exits"
+"One row per vault lender exit. Both settle() and fallbackExit() are stored here, distinguished by `kind` / `isFallbackExit`. A FALLBACK_EXIT row increments Vault.fallbackExitCount and does not increment Vault.settleCount, so vaultSettlements can be non-empty while settleCount is 0. Filter kind or isFallbackExit."
 type VaultSettlement @entity(immutable: true) {
   id: Bytes!
   vault: Vault!
-  "SETTLED or FALLBACK_EXIT"
+  "SETTLED (settle) or FALLBACK_EXIT (fallbackExit). Not a boolean of whether debt was settled."
   kind: String!
+  "True when kind is FALLBACK_EXIT. False for settle()."
+  isFallbackExit: Boolean!
   caller: Bytes!
   owner: Bytes!
   receiver: Bytes!

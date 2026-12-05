@@ -11,6 +11,7 @@ import {
   handleGuardianSuspected,
 } from "../src/guardian";
 import { handleVaultDeposit, handleVaultTransfer } from "../src/vault";
+import { eventId } from "../src/helpers";
 import { positionId } from "../src/market";
 import {
   accrueEvent, ALICE, bannedEvent, BOB, collateralActivatingEvent, CONTROLLER, createMarketEvent, e18, flaggedEvent,
@@ -70,9 +71,9 @@ describe("GuardianSignals", () => {
     handleGuardianHeartbeat(heartbeatEvent(T0 + 210));
     handleGuardianQuorumFrontierAdvanced(frontierEvent(T0 + 210));
     let reg = GSIG.toHexString();
-    assert.fieldEquals("GuardianSignals", reg, "heartbeatCount", "3");
-    assert.fieldEquals("GuardianSignals", reg, "frontierAdvanceCount", "1");
-    assert.fieldEquals("GuardianSignals", reg, "quorumFrontier", (T0 + 210).toString());
+    assert.fieldEquals("GuardianRegistry", reg, "heartbeatCount", "3");
+    assert.fieldEquals("GuardianRegistry", reg, "frontierAdvanceCount", "1");
+    assert.fieldEquals("GuardianRegistry", reg, "quorumFrontier", (T0 + 210).toString());
     assert.fieldEquals("Guardian", "0x1011e8a0668da8bbed925cb5a6da5aa128c2bb5e", "heartbeatCount", "3");
     let dayId = GSIG.concatI32((T0 + 10) / 86400).toHexString();
     assert.fieldEquals("GuardianDailyStat", dayId, "heartbeats", "3");
@@ -86,7 +87,8 @@ describe("GuardianSignals", () => {
   });
 
   test("suspect / flag / ban signals are stored and update the position", () => {
-    handleGuardianSuspected(suspectedEvent(ALICE, T0 + 10));
+    let suspected = suspectedEvent(ALICE, T0 + 10);
+    handleGuardianSuspected(suspected);
     handleGuardianFlagged(flaggedEvent(ALICE, 2, T0 + 20));
     handleGuardianBanned(bannedEvent(ALICE, T0 + 30));
     let pid = positionId(MARKET_ID, ALICE).toHexString();
@@ -94,7 +96,9 @@ describe("GuardianSignals", () => {
     assert.fieldEquals("Position", pid, "strikes", "2");
     assert.fieldEquals("Position", pid, "banned", "true");
     assert.entityCount("GuardianSignal", 3);
-    assert.fieldEquals("GuardianSignals", GSIG.toHexString(), "signalCount", "3");
+    assert.entityCount("GuardianRegistry", 1);
+    assert.fieldEquals("GuardianSignal", eventId(suspected).toHexString(), "type", "SUSPECTED");
+    assert.fieldEquals("GuardianRegistry", GSIG.toHexString(), "signalCount", "3");
   });
 });
 

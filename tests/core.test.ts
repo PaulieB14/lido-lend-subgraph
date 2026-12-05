@@ -1,5 +1,5 @@
-import { BigDecimal, BigInt } from "@graphprotocol/graph-ts";
-import { afterEach, assert, beforeAll, beforeEach, clearStore, describe, test } from "matchstick-as/assembly/index";
+import { BigDecimal, BigInt, ethereum } from "@graphprotocol/graph-ts";
+import { afterEach, assert, beforeAll, beforeEach, clearStore, createMockedFunction, describe, test } from "matchstick-as/assembly/index";
 import { disableTimeseries } from "../src/market";
 import { Market, MarketDailySnapshot, Position } from "../generated/schema";
 import {
@@ -10,7 +10,7 @@ import { handleBorrowRateUpdate } from "../src/irm";
 import { positionId } from "../src/market";
 import {
   accrueEvent, ALICE, BOB, borrowEvent, borrowRateUpdateEvent, createMarketEvent, e18, FEE_RECIPIENT,
-  liquidateEvent, MARKET_ID, mockCalls, ORACLE_PRICE, repayEvent, setFeeEvent, setFeeRecipientEvent, settleEvent,
+  liquidateEvent, MARKET_ID, mockCalls, ORACLE, ORACLE_PRICE, repayEvent, setFeeEvent, setFeeRecipientEvent, settleEvent,
   supplyCollateralEvent, supplyEvent, T0, VAULT, withdrawCollateralEvent, withdrawEvent,
 } from "./utils";
 
@@ -36,7 +36,7 @@ describe("CreateMarket", () => {
   beforeEach(() => { setupMarket(); });
   afterEach(() => { clearStore(); });
 
-  test("creates market, tokens, protocol and reads the oracle once for the daily snapshot", () => {
+  test("creates market, tokens, protocol and reads the oracle into the first snapshot", () => {
     assert.entityCount("Market", 1);
     assert.fieldEquals("Market", M, "lltv", "980000000000000000");
     assert.fieldEquals("Market", M, "lltvBD", "0.98");
@@ -48,6 +48,15 @@ describe("CreateMarket", () => {
     assert.fieldEquals("Protocol", "0x026a770badc7126c7252ef8d407e5b9c56147491", "marketCount", "1");
     assert.entityCount("MarketDailySnapshot", 1);
     assert.entityCount("AdminEvent", 2); // SET_FEE_RECIPIENT + SET_FEE
+  });
+
+  test("oracle price refreshes on a later event the same day", () => {
+    let next = ORACLE_PRICE.plus(BigInt.fromI32(1000));
+    createMockedFunction(ORACLE, "price", "price():(uint256)")
+      .returns([ethereum.Value.fromUnsignedBigInt(next)]);
+    handleSupply(supplyEvent(ALICE, e18("1"), E24, T0 + 60));
+    assert.fieldEquals("Market", M, "oraclePrice", next.toString());
+    assert.fieldEquals("Market", M, "oraclePriceUpdatedAt", (T0 + 60).toString());
   });
 });
 
@@ -77,8 +86,13 @@ describe("Supply / Withdraw / Borrow / Repay accounting", () => {
     handleWithdraw(withdrawEvent(ALICE, e18("10"), E24.times(BigInt.fromI32(10)), T0 + 120));
     assert.fieldEquals("Market", M, "totalSupplyAssets", "0");
     assert.fieldEquals("Market", M, "activeSupplierCount", "0");
+    assert.fieldEquals("Market", M, "cumulativeSupplied", e18("10").toString());
     assert.fieldEquals("Market", M, "cumulativeWithdrawn", e18("10").toString());
     assert.fieldEquals("Market", M, "withdrawCount", "1");
+    let day = (T0 + 120) / 86400;
+    assert.fieldEquals("MarketDailySnapshot", MARKET_ID.concatI32(day).toHexString(), "dailySupplied", e18("10").toString());
+    assert.fieldEquals("MarketDailySnapshot", MARKET_ID.concatI32(day).toHexString(), "dailySuppliedBD", "10");
+    assert.fieldEquals("MarketDailySnapshot", MARKET_ID.concatI32(day).toHexString(), "dailyWithdrawnBD", "10");
   });
 
   test("borrow against collateral: debt rounds up, LTV / health use oracle price", () => {
@@ -90,6 +104,9 @@ describe("Supply / Withdraw / Borrow / Repay accounting", () => {
     assert.fieldEquals("Market", M, "activeBorrowerCount", "1");
     assert.fieldEquals("Market", M, "activeCollateralCount", "1");
     assert.fieldEquals("Market", M, "utilization", "0.5");
+    assert.fieldEquals("Market", M, "cumulativeSupplied", e18("100").toString());
+    assert.fieldEquals("Market", M, "cumulativeBorrowed", e18("50").toString());
+    assert.fieldEquals("Market", M, "cumulativeCollateralDeposited", e18("100").toString());
     assert.fieldEquals("Position", pid.toHexString(), "borrowAssets", e18("50").toString());
     let pos = Position.load(pid)!;
     // collateral value = 100 * 1.250923204813450232 = 125.0923204813450232 WETH
@@ -113,13 +130,16 @@ describe("Supply / Withdraw / Borrow / Repay accounting", () => {
     let pos = Position.load(positionId(MARKET_ID, BOB))!;
     assert.assertTrue(pos.healthFactor === null, "HF should be null without debt");
     assert.fieldEquals("Position", pos.id.toHexString(), "totalRepaid", e18("50").plus(BigInt.fromI32(1)).toString());
+    assert.fieldEquals("Market", M, "cumulativeRepaid", e18("50").plus(BigInt.fromI32(1)).toString());
   });
 
   test("withdraw collateral", () => {
     handleSupplyCollateral(supplyCollateralEvent(BOB, e18("5"), T0 + 120));
     handleWithdrawCollateral(withdrawCollateralEvent(BOB, e18("2"), T0 + 180));
     assert.fieldEquals("Market", M, "totalCollateral", e18("3").toString());
+    assert.fieldEquals("Market", M, "cumulativeCollateralWithdrawn", e18("2").toString());
     assert.fieldEquals("Position", positionId(MARKET_ID, BOB).toHexString(), "collateral", e18("3").toString());
+    assert.fieldEquals("Position", positionId(MARKET_ID, BOB).toHexString(), "totalCollateralWithdrawn", e18("2").toString());
     assert.entityCount("WithdrawCollateral", 1);
   });
 });
@@ -155,6 +175,9 @@ describe("Interest accrual and rates", () => {
     assert.fieldEquals("Market", M, "rateAtTarget", "367146728");
     // independently computed in Python with Morpho's integer math
     assert.fieldEquals("Market", M, "borrowRate", "126843546");
+    // The stored rate is the curve at this event. It does not move until the next event.
+    let pinned = Market.load(MARKET_ID)!.borrowRate;
+    assert.bigIntEquals(BigInt.fromI32(126843546), pinned);
     let m = Market.load(MARKET_ID)!;
     approx(m.borrowAPR, "0.004000", "0.00001"); // ~0.40% APR as observed live
     approx(m.rateAtTargetAPR, "0.011578", "0.00001");
@@ -211,6 +234,39 @@ describe("Liquidation and settlement", () => {
     assert.entityCount("Settlement", 1);
     let snap = MarketDailySnapshot.load(MARKET_ID.concatI32((T0 + 120) / 86400))!;
     assert.bigIntEquals(canceled, snap.dailySettledDebt);
+    // Seized collateral is not a withdrawal.
+    assert.bigIntEquals(BigInt.zero(), snap.dailyCollateralWithdrawn);
+    assert.bigIntEquals(seized, snap.dailySettledCollateral);
+    assert.bigIntEquals(seized, Market.load(MARKET_ID)!.cumulativeSettledCollateral);
+    assert.bigIntEquals(BigInt.zero(), Market.load(MARKET_ID)!.cumulativeCollateralWithdrawn);
+  });
+
+  test("collateral conservation keeps withdrawals, settlements and liquidations apart", () => {
+    // Live gap was exactly this seized amount (1.599334778121342789 wstETH).
+    let withdrawn = e18("1");
+    let seized = BigInt.fromString("1599334778121342789");
+    let liquidated = e18("3");
+    handleWithdrawCollateral(withdrawCollateralEvent(BOB, withdrawn, T0 + 90));
+    let burned = BigInt.fromString("1999999999999999999980000");
+    handleSettle(settleEvent(VAULT, BOB, ALICE, burned, e18("2"), E24.times(BigInt.fromI32(2)), seized, T0 + 120));
+    handleLiquidate(liquidateEvent(BOB, e18("4"), E24.times(BigInt.fromI32(4)), liquidated, BigInt.zero(), BigInt.zero(), T0 + 180));
+
+    let market = Market.load(MARKET_ID)!;
+    let deposited = e18("10");
+    assert.bigIntEquals(withdrawn, market.cumulativeCollateralWithdrawn);
+    assert.bigIntEquals(seized, market.cumulativeSettledCollateral);
+    assert.bigIntEquals(liquidated, market.cumulativeLiquidatedCollateral);
+    assert.bigIntEquals(deposited.minus(withdrawn).minus(seized).minus(liquidated), market.totalCollateral);
+    let snap = MarketDailySnapshot.load(MARKET_ID.concatI32((T0 + 180) / 86400))!;
+    assert.bigIntEquals(withdrawn, snap.dailyCollateralWithdrawn);
+    assert.bigIntEquals(seized, snap.dailySettledCollateral);
+    assert.bigIntEquals(liquidated, snap.dailyLiquidatedCollateral);
+    assert.bigIntEquals(BigInt.zero(), snap.dailyLiquidatedRepaid.minus(e18("4")));
+    approx(snap.dailyCollateralWithdrawnBD, "1");
+    approx(snap.dailySettledCollateralBD, "1.599334778121342789");
+    approx(snap.dailyLiquidatedCollateralBD, "3");
+    // Token-unit snapshot matches the raw wei divided by 1e18, which is what MarketStats sums.
+    approx(snap.dailySuppliedBD, "100");
   });
 
   test("settle that overshoots totalBorrowAssets by 1 wei floors at zero (spec one-unit overshoot)", () => {
