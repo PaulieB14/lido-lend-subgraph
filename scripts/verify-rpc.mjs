@@ -162,23 +162,29 @@ function blockFilter(block) {
   return block == null ? "" : `, block: { number: ${Number(block)} }`;
 }
 
+/** Bytes id of the market this script checks. Every list read is filtered to it. */
+function marketId() {
+  return MARKET_ID.toLowerCase();
+}
+
 async function loadSubgraph(block) {
   const b = blockFilter(block);
+  const id = marketId();
   const data = await gql(`{
     _meta { block { number } }
-    markets(first: 5${b}) {
+    markets(first: 5, where: { id: "${id}" }${b}) {
       id
       totalSupplyAssets totalSupplyShares totalBorrowAssets totalBorrowShares
       lastUpdate fee borrowRate totalCollateral
       cumulativeCollateralWithdrawn cumulativeSettledCollateral cumulativeLiquidatedCollateral
       collateralDecimals loanDecimals
     }
-    vaults(first: 5${b}) { id totalAssets totalSupply }
+    vaults(first: 5, where: { market: "${id}" }${b}) { id totalAssets totalSupply }
   }`);
   const positions = [];
   for (let skip = 0; skip < 5000; skip += 1000) {
     const page = await gql(`{
-      positions(first: 1000, skip: ${skip}${b}) {
+      positions(first: 1000, skip: ${skip}, where: { market: "${id}" }${b}) {
         id supplyShares borrowShares collateral
         activatingCollateral dustCollateral activeCollateral
         banned settlementLtv
@@ -289,21 +295,29 @@ function tokenUnits(raw, decimals) {
   return `${neg ? "-" : ""}${whole.toString()}${frac ? "." + frac : ""}`;
 }
 
-async function collateralReport(block) {
+async function pageMarketStats(block, fields) {
   const b = blockFilter(block);
-  let rows;
-  let hasSeized = true;
-  try {
+  const id = marketId();
+  const rows = [];
+  for (let skip = 0; skip < 5000; skip += 1000) {
     const data = await gql(`{
-      marketStats(interval: "day", first: 1000${b}) { collateralWithdrawn settledCollateral liquidatedCollateral }
+      marketStats(interval: "day", first: 1000, skip: ${skip}, where: { market: "${id}" }${b}) { ${fields} }
     }`);
-    rows = data.marketStats;
+    const page = data.marketStats || [];
+    rows.push(...page);
+    if (page.length < 1000) break;
+  }
+  return rows;
+}
+
+async function collateralReport(block) {
+  let hasSeized = true;
+  let rows;
+  try {
+    rows = await pageMarketStats(block, "collateralWithdrawn settledCollateral liquidatedCollateral");
   } catch {
     hasSeized = false;
-    const data = await gql(`{
-      marketStats(interval: "day", first: 1000${b}) { collateralWithdrawn }
-    }`);
-    rows = data.marketStats;
+    rows = await pageMarketStats(block, "collateralWithdrawn");
   }
   return { rows, hasSeized };
 }
